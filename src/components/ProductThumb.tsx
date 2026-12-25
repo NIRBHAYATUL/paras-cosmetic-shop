@@ -1,62 +1,74 @@
 import { useState } from "react";
-import type { Product } from "../types";
-import { CATEGORY_META } from "../data/categories";
+import {
+  Baby,
+  Box,
+  Coffee,
+  CupSoda,
+  Droplet,
+  Droplets,
+  Flame,
+  Package,
+  Palette,
+  Sparkles,
+} from "lucide-react";
+import type { CategoryId, Product } from "../types";
+import { CATEGORY_TINT } from "../data/categories";
 
 interface ProductThumbProps {
   product: Product;
   size?: "sm" | "md" | "lg";
-  showDemoTag?: boolean;
+  className?: string;
 }
 
-const SIZE_CLASSES = {
-  sm: "w-11 h-11 rounded-xl",
-  md: "w-14 h-14 rounded-2xl",
-  lg: "w-full aspect-[4/3] rounded-2xl",
+const CATEGORY_ICON: Record<CategoryId, typeof Palette> = {
+  Cosmetic: Palette,
+  Personal: Droplets,
+  Sabun: Droplet,
+  Baby: Baby,
+  Pooja: Sparkles,
+  Kirana: Package,
+  Chai: Coffee,
+  "Cold drink": CupSoda,
+  Masala: Flame,
+  Other: Box,
 };
 
+const SIZES = {
+  sm: "w-11 h-11 rounded-[10px]",
+  md: "w-14 h-14 rounded-[12px]",
+  lg: "w-full aspect-square rounded-[12px]",
+};
+
+const ICON_SIZE = { sm: 18, md: 22, lg: 34 };
+
 /**
- * Resilient product thumbnail using custom uploaded photo or generated demo category photo.
- * Falls back cleanly to a warm tinted monogram badge if an image fails to load offline.
+ * Item ki asli photo (dukaandaar ne khud li) ya category ka nishaan halke rang
+ * me. Koi stock photo nahi — jo item hai wahi dikhta hai.
  */
-export function ProductThumb({ product, size = "md", showDemoTag = false }: ProductThumbProps) {
+export function ProductThumb({ product, size = "md", className = "" }: ProductThumbProps) {
   const [failed, setFailed] = useState(false);
-  const meta = CATEGORY_META[product.category];
-  const src = product.photoUrl || meta.image;
-  const initials =
-    product.badgeHint ||
-    product.name
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase() ?? "")
-      .join("");
+  const tint = CATEGORY_TINT[product.category] ?? CATEGORY_TINT.Other;
+  const Icon = CATEGORY_ICON[product.category] ?? Box;
 
   return (
     <div
-      className={`relative overflow-hidden shrink-0 ${SIZE_CLASSES[size]}`}
-      style={{ backgroundColor: meta.bgTint }}
+      className={`relative overflow-hidden shrink-0 flex items-center justify-center ${SIZES[size]} ${className}`}
+      style={{
+        backgroundColor: tint.bg,
+        backgroundImage: `linear-gradient(160deg, ${tint.bg} 0%, #ffffff 92%)`,
+        boxShadow: "inset 0 0 0 1px rgba(26,21,24,0.04)",
+      }}
     >
-      {!failed ? (
+      {product.photoUrl && !failed ? (
         <img
-          src={src}
+          src={product.photoUrl}
           alt={product.name}
-          referrerPolicy="no-referrer"
           loading="lazy"
           onError={() => setFailed(true)}
-          className="w-full h-full object-cover"
+          className="absolute inset-0 w-full h-full object-cover"
         />
       ) : (
-        <div
-          className="w-full h-full flex items-center justify-center font-display font-bold text-sm"
-          style={{ color: meta.accentText }}
-        >
-          {initials}
-        </div>
-      )}
-
-      {!product.photoUrl && showDemoTag && (
-        <span className="absolute bottom-1 left-1 right-1 text-[9px] leading-none font-medium text-white bg-black/55 px-1.5 py-0.5 rounded text-center truncate">
-          Demo photo
-        </span>
+        <Icon size={ICON_SIZE[size]} strokeWidth={1.6} style={{ color: tint.ink, opacity: 0.75 }} />
       )}
     </div>
   );
