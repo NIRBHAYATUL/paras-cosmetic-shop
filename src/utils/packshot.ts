@@ -194,10 +194,12 @@ export async function processProductPhoto(file: File, box?: Box): Promise<Packsh
     : minX <= rx || minY <= ry || maxX >= rx + rw - 1 || maxY >= ry + rh - 1;
 
   let reason: PackshotQuality["reason"];
-  if (product < area * 0.04) reason = "nothing-found";
-  else if (coverage > 0.85) reason = "background-left";
-  else if (edgeRing > 0.18) reason = "background-left";
-  else if (clipped && edgeRing > 0.1) reason = "clipped";
+  // Asli photos par tight: sirf wahi pass ho jo sach me saaf packshot ho.
+  if (product < area * 0.1) reason = "nothing-found";
+  else if (coverage > 0.7) reason = "background-left";
+  else if (edgeRing > 0.08) reason = "background-left";
+  else if (ragged > 0.3) reason = "ragged";
+  else if (clipped) reason = "clipped";
 
   const quality: PackshotQuality = {
     ok: !reason,
