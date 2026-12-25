@@ -44,6 +44,7 @@ export function ProductThumb({ product, size = "md", className = "" }: ProductTh
       ) : (
         <ProductArt
           category={product.category}
+        seed={`${product.name} ${product.brand}`}
           size={ART_SIZE[size]}
           color={tint.ink}
           tint="#ffffff"

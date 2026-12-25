@@ -6,31 +6,41 @@ import type { CategoryId } from "../types";
  */
 type Art = "lipstick" | "bottle" | "jar" | "tube" | "sachet" | "cup" | "box";
 
-const MAP: Record<CategoryId, Art> = {
-  Cosmetic: "lipstick",
-  Personal: "bottle",
-  Sabun: "tube",
-  Baby: "tube",
-  Pooja: "jar",
-  Kirana: "sachet",
-  Chai: "cup",
-  "Cold drink": "bottle",
-  Masala: "jar",
-  Other: "box",
+const POOL: Record<CategoryId, Art[]> = {
+  Cosmetic: ["lipstick", "bottle", "tube", "jar"],
+  Personal: ["bottle", "tube", "jar"],
+  Sabun: ["tube", "box"],
+  Baby: ["bottle", "tube"],
+  Pooja: ["jar", "box"],
+  Kirana: ["sachet", "box"],
+  Chai: ["cup", "sachet"],
+  "Cold drink": ["bottle", "cup"],
+  Masala: ["jar", "sachet"],
+  Other: ["box", "bottle"],
 };
+
+function pickArt(category: CategoryId, seed?: string): Art {
+  const pool = POOL[category] ?? ["box"];
+  if (!seed) return pool[0];
+  let h = 0;
+  for (let i = 0; i < seed.length; i += 1) h = (h * 31 + seed.charCodeAt(i)) | 0;
+  return pool[Math.abs(h) % pool.length];
+}
 
 export function ProductArt({
   category,
   size = 48,
   color = "#b7164b",
   tint = "#fce9ef",
+  seed,
 }: {
   category: CategoryId;
   size?: number;
   color?: string;
   tint?: string;
+  seed?: string;
 }) {
-  const art = MAP[category] ?? "box";
+  const art = pickArt(category, seed);
   const common = { stroke: color, strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: "none" };
 
   return (
