@@ -44,11 +44,17 @@ function loadState(): ShopState {
     if (raw) {
       const parsed = JSON.parse(raw) as ShopState;
       if (parsed && Array.isArray(parsed.products) && Array.isArray(parsed.bills)) {
-        return {
+        const merged = {
           ...buildEmptyShopState(),
           ...parsed,
           draftGinti: parsed.draftGinti ?? {},
         };
+        // purane build me dukaan ka naam "Paras Cosmetic" save ho gaya tha — wahi
+        // udhaar reminder message me jaata hai, isliye migrate kar rahe hain.
+        if (!merged.shopName || merged.shopName.trim() === "" || merged.shopName === "Paras Cosmetic") {
+          merged.shopName = "Bahu Beti Cosmetics";
+        }
+        return merged;
       }
     }
   } catch {
