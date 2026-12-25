@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+@theme {
+  --color-dukaan: #1f6f5c;
+  --color-dukaan-dark: #165445;
+  --color-dukaan-light: #e7f2ef;
+  --color-cream: #faf6ee;
+  --color-cream-dark: #f0e9da;
+  --color-ink: #1c2420;
+  --color-muted: #5a655f;
+  --color-amber-shop: #d97706;
+  --color-amber-soft: #fef3c7;
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #faf6ee;
+    color: #1c2420;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+.font-display {
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.soft-card {
+  background-color: #ffffff;
+  box-shadow: 0 2px 12px rgba(28, 36, 32, 0.06), 0 1px 3px rgba(28, 36, 32, 0.04);
+}
+
+.soft-card-lg {
+  background-color: #ffffff;
+  box-shadow: 0 8px 28px rgba(28, 36, 32, 0.09), 0 2px 6px rgba(28, 36, 32, 0.04);
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
