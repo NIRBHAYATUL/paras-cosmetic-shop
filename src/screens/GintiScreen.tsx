@@ -40,9 +40,9 @@ export function GintiScreen({ t, products, bills, draft, onDraftChange, onSave, 
   );
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className="space-y-4 pb-44">
       <div>
-        <h1 className="text-[28px] leading-[1.1] font-semibold text-ink">{t("countTitle")}</h1>
+        <h1 className="text-[22px] leading-[1.1] font-semibold text-ink">{t("countTitle")}</h1>
         <p className="text-[13px] text-ink-2 mt-0.5">{t("countIntro")}</p>
       </div>
 

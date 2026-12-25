@@ -22,7 +22,7 @@ export function SettingsScreen({ t, lang, onChangeLang, onClearAll, onToast }: S
 
   return (
     <div className="space-y-4">
-      <h1 className="text-[28px] leading-[1.1] font-semibold text-ink">{t("settingsTitle")}</h1>
+      <h1 className="text-[22px] leading-[1.1] font-semibold text-ink">{t("settingsTitle")}</h1>
 
       <Card className="px-4 py-4">
         <div className="flex items-center gap-2 text-berry">
@@ -66,10 +66,14 @@ export function SettingsScreen({ t, lang, onChangeLang, onClearAll, onToast }: S
           <span className="text-[13px] font-semibold">{t("dataTitle")}</span>
         </div>
         <p className="text-[13px] text-ink-2 leading-relaxed">{t("dataBody")}</p>
-        <Btn variant="quiet" full onClick={() => setConfirmOpen(true)}>
+        <button
+          type="button"
+          onClick={() => setConfirmOpen(true)}
+          className="tap w-full min-h-[48px] rounded-[12px] border border-danger/30 bg-danger-soft text-danger text-[14.5px] font-bold flex items-center justify-center gap-2"
+        >
           <Trash2 className="w-4 h-4" />
           {t("clearData")}
-        </Btn>
+        </button>
       </Card>
 
       <div className="flex items-center gap-3 px-2 py-2">
