@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Globe, Info, ShieldCheck, Trash2 } from "lucide-react";
+import { Check, Globe, ShieldCheck, Trash2 } from "lucide-react";
 import type { Lang, Translate } from "../i18n";
 import { Btn, Card, Sheet } from "../components/ui";
 import { ShopLogo } from "../components/ShopLogo";
@@ -46,18 +46,6 @@ export function SettingsScreen({ t, lang, onChangeLang, onClearAll, onToast }: S
             </button>
           ))}
         </div>
-      </Card>
-
-      <Card className="px-4 py-4 space-y-3">
-        <div className="flex items-center gap-2 text-berry">
-          <Info className="w-4 h-4" />
-          <span className="text-[13px] font-semibold">{t("howTitle")}</span>
-        </div>
-        {[t("how1"), t("how2"), t("how3"), t("how4")].map((line) => (
-          <p key={line} className="text-[13px] text-ink-2 leading-relaxed">
-            {line}
-          </p>
-        ))}
       </Card>
 
       <Card className="px-4 py-4 space-y-3">
