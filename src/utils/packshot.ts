@@ -209,7 +209,7 @@ export async function processProductPhoto(file: File, box?: Box): Promise<Packsh
   };
 
   const hasContent = maxX > minX && maxY > minY;
-  const pad = hasContent ? Math.round(Math.max(maxX - minX, maxY - minY) * 0.08) : 0;
+  const pad = hasContent ? Math.round(Math.max(maxX - minX, maxY - minY) * 0.03) : 0;
   const cx0 = hasContent ? Math.max(0, minX - pad) : 0;
   const cy0 = hasContent ? Math.max(0, minY - pad) : 0;
   const cw = hasContent ? Math.min(w - cx0, maxX - minX + pad * 2) : w;
