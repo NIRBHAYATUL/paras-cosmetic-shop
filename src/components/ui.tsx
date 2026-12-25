@@ -10,7 +10,7 @@ interface BtnProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANTS: Record<BtnVariant, string> = {
   primary:
-    "bg-berry text-white shadow-[0_6px_16px_rgba(122,43,74,0.18)] hover:bg-berry-dark",
+    "text-white bg-[linear-gradient(180deg,#c81b57_0%,#b7164b_100%)] shadow-[0_1px_2px_rgba(142,15,58,0.35),0_8px_20px_rgba(183,22,75,0.22)] hover:bg-[linear-gradient(180deg,#b7164b_0%,#9e1140_100%)]",
   secondary: "bg-surface text-ink border border-line hover:border-ink/20",
   ghost: "bg-transparent text-berry",
   danger: "bg-danger text-white",
@@ -208,7 +208,7 @@ export function Toast({ message }: { message: string | null }) {
   if (!message) return null;
   return (
     <div className="fixed left-1/2 -translate-x-1/2 bottom-[88px] z-[60] w-[calc(100%-32px)] max-w-[420px] anim-rise">
-      <div className="bg-ink text-white rounded-[12px] px-4 py-3 text-[13.5px] font-semibold shadow-lg text-center">
+      <div className="bg-ink/92 text-white rounded-[10px] px-3.5 py-2.5 text-[13px] font-semibold shadow-[0_10px_24px_rgba(27,18,20,0.22)] text-center backdrop-blur">
         {message}
       </div>
     </div>
