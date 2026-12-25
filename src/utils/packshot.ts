@@ -69,6 +69,21 @@ function sharpen(ctx: CanvasRenderingContext2D, width: number, height: number) {
   ctx.putImageData(out, 0, 0);
 }
 
+function squareFallback(source: HTMLCanvasElement, w: number, h: number): string {
+  const side = Math.min(w, h);
+  const sx = (w - side) / 2;
+  const sy = (h - side) / 2;
+  const out = document.createElement("canvas");
+  out.width = TARGET;
+  out.height = TARGET;
+  const octx = out.getContext("2d");
+  if (!octx) throw new Error("no-canvas");
+  octx.fillStyle = "#ffffff";
+  octx.fillRect(0, 0, TARGET, TARGET);
+  octx.drawImage(source, sx, sy, side, side, 0, 0, TARGET, TARGET);
+  return out.toDataURL("image/jpeg", 0.86);
+}
+
 export async function processProductPhoto(file: File, box?: Box): Promise<PackshotResult> {
   const img = await loadImage(file);
   const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
@@ -246,5 +261,7 @@ export async function processProductPhoto(file: File, box?: Box): Promise<Packsh
   octx.drawImage(canvas, cx0, cy0, cw, ch, dx, dy, drawW, drawH);
   sharpen(octx, TARGET, TARGET);
 
-  return { dataUrl: out.toDataURL("image/jpeg", 0.88), quality };
+  const processed = out.toDataURL("image/jpeg", 0.88);
+  // Guard fail hone par bhi photo item ke saath jaati hai — sirf note aata hai.
+  return { dataUrl: quality.ok ? processed : squareFallback(canvas, w, h), quality };
 }
