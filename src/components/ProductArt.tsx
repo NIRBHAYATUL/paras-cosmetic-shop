@@ -19,8 +19,22 @@ const POOL: Record<CategoryId, Art[]> = {
   Other: ["box", "bottle"],
 };
 
+const KEYWORDS: Array<[RegExp, Art]> = [
+  [/lipstick|lip ?color|matte melt|lip/i, "lipstick"],
+  [/mascara|kajal|liner|pencil|eyebrow|eye/i, "tube"],
+  [/cream|lotion|moistur|gel|powder|compact|foundation|blush|face wash|facewash/i, "jar"],
+  [/perfume|spray|deodorant|shampoo|serum|oil|toner|body wash/i, "bottle"],
+  [/soap|sabun|handwash|hand wash/i, "box"],
+  [/chai|tea|coffee|cup/i, "cup"],
+  [/sachet|pouch|refill|pack/i, "sachet"],
+];
+
 function pickArt(category: CategoryId, seed?: string): Art {
   const pool = POOL[category] ?? ["box"];
+  if (seed) {
+    const hit = KEYWORDS.find(([pattern]) => pattern.test(seed));
+    if (hit) return hit[1];
+  }
   if (!seed) return pool[0];
   let h = 0;
   for (let i = 0; i < seed.length; i += 1) h = (h * 31 + seed.charCodeAt(i)) | 0;
