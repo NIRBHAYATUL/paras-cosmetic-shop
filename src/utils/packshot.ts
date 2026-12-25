@@ -68,28 +68,57 @@ export async function processProductPhoto(file: File): Promise<string> {
   const data = ctx.getImageData(0, 0, w, h);
   const px = data.data;
 
-  // Background = border pixels ka median colour
-  const rs: number[] = [];
-  const gs: number[] = [];
-  const bs: number[] = [];
-  const step = Math.max(1, Math.round(Math.max(w, h) / 60));
-  for (let x = 0; x < w; x += step) {
-    for (const y of [0, 1, h - 2, h - 1]) {
-      const i = (y * w + x) * 4;
-      rs.push(px[i]);
-      gs.push(px[i + 1]);
-      bs.push(px[i + 2]);
+  // Background = kinare se juda hua area, local colour se compare karke.
+  // Isse gradient/clutter wala background bhi saaf hota hai, aur product ke
+  // andar ke safed hisse (label, cap) safe rehte hain.
+  const isBg = new Uint8Array(w * h);
+  const stack: number[] = [];
+  const push = (x: number, y: number) => {
+    const idx = y * w + x;
+    if (!isBg[idx]) {
+      isBg[idx] = 1;
+      stack.push(idx);
+    }
+  };
+  for (let x = 0; x < w; x += 1) {
+    push(x, 0);
+    push(x, h - 1);
+  }
+  for (let y = 0; y < h; y += 1) {
+    push(0, y);
+    push(w - 1, y);
+  }
+  const STEP_TOL = 30;
+  const MAX_DIST = 110;
+  const seedR = px[0];
+  const seedG = px[1];
+  const seedB = px[2];
+  while (stack.length) {
+    const idx = stack.pop() as number;
+    const x = idx % w;
+    const y = (idx - x) / w;
+    const i = idx * 4;
+    const r = px[i];
+    const g = px[i + 1];
+    const b = px[i + 2];
+    const far = Math.sqrt((r - seedR) ** 2 + (g - seedG) ** 2 + (b - seedB) ** 2);
+    if (far > MAX_DIST) continue;
+    const neighbours = [
+      x > 0 ? idx - 1 : -1,
+      x < w - 1 ? idx + 1 : -1,
+      y > 0 ? idx - w : -1,
+      y < h - 1 ? idx + w : -1,
+    ];
+    for (const n of neighbours) {
+      if (n < 0 || isBg[n]) continue;
+      const j = n * 4;
+      const diff = Math.sqrt((px[j] - r) ** 2 + (px[j + 1] - g) ** 2 + (px[j + 2] - b) ** 2);
+      if (diff <= STEP_TOL) {
+        isBg[n] = 1;
+        stack.push(n);
+      }
     }
   }
-  for (let y = 0; y < h; y += step) {
-    for (const x of [0, 1, w - 2, w - 1]) {
-      const i = (y * w + x) * 4;
-      rs.push(px[i]);
-      gs.push(px[i + 1]);
-      bs.push(px[i + 2]);
-    }
-  }
-  const bg = { r: median(rs), g: median(gs), b: median(bs) };
 
   let minX = w;
   let minY = h;
@@ -97,19 +126,16 @@ export async function processProductPhoto(file: File): Promise<string> {
   let maxY = 0;
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
-      const i = (y * w + x) * 4;
-      const dist = Math.sqrt((px[i] - bg.r) ** 2 + (px[i + 1] - bg.g) ** 2 + (px[i + 2] - bg.b) ** 2);
-      if (dist <= BG_TOLERANCE) {
+      const idx = y * w + x;
+      const i = idx * 4;
+      if (isBg[idx]) {
         px[i] = 255;
         px[i + 1] = 255;
         px[i + 2] = 255;
       } else {
-        // halka contrast + brightness, clipping se bachne ke liye gentle
-        const soft = dist < BG_TOLERANCE * 1.7 ? (dist - BG_TOLERANCE) / (BG_TOLERANCE * 0.7) : 1;
         for (let c = 0; c < 3; c += 1) {
           const v = px[i + c];
-          const boosted = Math.max(0, Math.min(255, (v - 128) * 1.04 + 128 + 3));
-          px[i + c] = Math.round(255 - (255 - boosted) * soft);
+          px[i + c] = Math.max(0, Math.min(255, (v - 128) * 1.03 + 128 + 2));
         }
         if (x < minX) minX = x;
         if (y < minY) minY = y;
