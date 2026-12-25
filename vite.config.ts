@@ -7,6 +7,7 @@ import {defineConfig} from 'vite';
 export default defineConfig(() => {
   return {
     base: "./",
+    build: { assetsInlineLimit: 4_000_000 },
     plugins: [
       react(),
       tailwindcss(),
