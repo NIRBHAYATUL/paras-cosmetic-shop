@@ -39,7 +39,7 @@ export function ProductThumb({ product, size = "md", className = "" }: ProductTh
           alt={product.name}
           loading="lazy"
           onError={() => setFailed(true)}
-          className="absolute inset-0 w-full h-full object-cover"
+          className={`absolute inset-0 w-full h-full object-cover ${size === "lg" ? "scale-105" : "scale-[1.3]"}`}
         />
       ) : (
         <ProductArt
