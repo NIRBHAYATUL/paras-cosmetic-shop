@@ -249,7 +249,7 @@ export function BillScreen({
   if (products.length === 0) {
     return (
       <div className="space-y-4">
-        <h1 className="text-[28px] leading-[1.1] font-extrabold text-ink">{t("billTitle")}</h1>
+        <h1 className="text-[28px] leading-[1.1] font-semibold text-ink">{t("billTitle")}</h1>
         <EmptyState
           mark={<Plus className="w-6 h-6" />}
           title={t("stockEmptyTitle")}
@@ -352,7 +352,7 @@ export function BillScreen({
       </div>
 
       <div className="flex items-baseline justify-between px-1 -mb-1">
-        <h2 className="text-[15px] font-bold text-ink">{t("items")}</h2>
+        <h2 className="text-[15px] font-semibold text-ink">{t("itemsTitle")}</h2>
         <span className="text-[12px] font-semibold text-ink-2 num">{filtered.length}</span>
       </div>
 
@@ -383,18 +383,15 @@ export function BillScreen({
                     </span>
                   ) : null}
                 </div>
-                <p className="mt-2.5 text-[13px] font-semibold text-ink leading-snug line-clamp-2 min-h-[34px]">
+                <p className="mt-2.5 text-[15px] font-medium text-ink leading-snug line-clamp-2 min-h-[40px]">
                   {product.name}
-                </p>
-                <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-ink-2 truncate">
-                  {product.brand}
                 </p>
                 <div className="mt-1.5 flex items-end justify-between gap-2">
                   <div>
-                    <p className="text-[15px] font-extrabold text-ink num tracking-[-0.01em]">
+                    <p className="text-[16px] font-bold text-ink num tracking-[-0.01em]">
                       {formatRupeesExact(product.salesPrice)}
                     </p>
-                    <p className="text-[11px] text-ink-2 num">
+                    <p className="text-[12px] text-ink-2 num">
                       {formatQty(product.stock)} {t(UNIT_KEYS[product.unit] ?? product.unit)}
                     </p>
                   </div>

@@ -22,7 +22,7 @@ export function SettingsScreen({ t, lang, onChangeLang, onClearAll, onToast }: S
 
   return (
     <div className="space-y-4">
-      <h1 className="text-[28px] leading-[1.1] font-extrabold text-ink">{t("settingsTitle")}</h1>
+      <h1 className="text-[28px] leading-[1.1] font-semibold text-ink">{t("settingsTitle")}</h1>
 
       <Card className="px-4 py-4">
         <div className="flex items-center gap-2 text-berry">

@@ -61,7 +61,7 @@ export function UdhaarScreen({ t, customers, onAddCustomer, onRecordPayment, onT
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-[28px] leading-[1.1] font-extrabold text-ink">{t("creditTitle")}</h1>
+          <h1 className="text-[28px] leading-[1.1] font-semibold text-ink">{t("creditTitle")}</h1>
           <p className="text-[13px] text-ink-2 mt-0.5 num">
             {t("totalDue")}: <strong className="text-ink">{formatRupees(totalDue)}</strong>
           </p>
