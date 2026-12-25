@@ -29,6 +29,8 @@ const UNITS = ["pack", "pcs", "kg", "bottle", "box", "tube"];
 
 export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: StockScreenProps) {
   const [filter, setFilter] = useState<Filter>("all");
+  const [mode, setMode] = useState<"stock" | "price">("stock");
+  const [priceCat, setPriceCat] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const [restockFor, setRestockFor] = useState<Product | null>(null);
@@ -119,6 +121,11 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
     onToast(t("itemSaved", { name: trimmed }));
   }
 
+  const priceRows = useMemo(
+    () => products.filter((product) => priceCat === "all" || product.category === priceCat),
+    [products, priceCat]
+  );
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
@@ -134,7 +141,69 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
         </Btn>
       </div>
 
-      {products.length === 0 ? (
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-surface-2 p-1">
+        {([
+          { id: "stock" as const, label: t("segStock") },
+          { id: "price" as const, label: t("segPrice") },
+        ]).map((seg) => (
+          <button
+            key={seg.id}
+            type="button"
+            onClick={() => setMode(seg.id)}
+            className={`tap min-h-[40px] rounded-xl text-[13.5px] font-semibold transition-colors ${
+              mode === seg.id ? "bg-surface text-ink shadow-[0_1px_2px_rgba(27,18,20,0.06)]" : "text-ink-2"
+            }`}
+          >
+            {seg.label}
+          </button>
+        ))}
+      </div>
+
+      {mode === "price" ? (
+        <div className="space-y-3">
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            <Chip active={priceCat === "all"} onClick={() => setPriceCat("all")}>
+              {t("allCategories")}
+            </Chip>
+            {CATEGORY_LIST.map((id) => (
+              <Chip key={id} active={priceCat === id} onClick={() => setPriceCat(id)}>
+                {t(CATEGORY_KEYS[id] ?? id)}
+              </Chip>
+            ))}
+          </div>
+          {priceRows.length === 0 ? (
+            <EmptyState mark={<Package className="w-6 h-6" />} title={t("priceTitle")} body={t("stockEmptyBody")} />
+          ) : (
+            <div className="space-y-2">
+              {priceRows.map((product) => {
+                const margin = product.salesPrice - product.purchasePrice;
+                return (
+                  <Card key={product.id} flat className="px-3.5 py-3">
+                    <div className="flex items-center gap-3">
+                      <ProductThumb product={product} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[14.5px] font-semibold text-ink truncate">{product.name}</p>
+                        <p className="text-[12px] text-ink-2 truncate">
+                          {t(CATEGORY_KEYS[product.category] ?? product.category)}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0 num">
+                        <p className="text-[14px] font-bold text-ink">{formatRupeesExact(product.salesPrice)}</p>
+                        <p className="text-[11.5px] text-ink-2">
+                          {t("purchasePrice")} {formatRupeesExact(product.purchasePrice)}
+                        </p>
+                        <p className={`text-[11.5px] font-semibold ${margin >= 0 ? "text-green" : "text-danger"}`}>
+                          {t("marginLabel")} {formatRupeesExact(margin)}
+                        </p>
+                      </div>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : products.length === 0 ? (
         <EmptyState
           mark={<Package className="w-6 h-6" />}
           title={t("stockEmptyTitle")}

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Check, Mic, Plus, Search, Trash2, UserPlus, X } from "lucide-react";
+import { Camera, Check, Keyboard, Mic, Plus, Search, Trash2, UserPlus, X } from "lucide-react";
 import type { Bill, BillLine, CategoryId, Customer, PaymentMode, Product } from "../types";
 import type { Lang, Translate } from "../i18n";
 import { CATEGORY_KEYS, UNIT_KEYS } from "../i18n";
@@ -8,6 +8,27 @@ import { ProductThumb } from "../components/ProductThumb";
 import { Btn, Card, Chip, EmptyState, Field, inputClass, Sheet, Stepper } from "../components/ui";
 import { formatQty, formatRupees, formatRupeesExact, makeId } from "../utils/format";
 import { parseVoiceOrder } from "../utils/voiceMatch";
+
+function downscalePhoto(file: File, max: number): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", 0.7));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve("");
+    };
+    img.src = url;
+  });
+}
 
 interface BillScreenProps {
   t: Translate;
@@ -45,6 +66,9 @@ export function BillScreen({
 }: BillScreenProps) {
   const [lines, setLines] = useState<BillLine[]>([]);
   const [search, setSearch] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const searchRef = useRef<HTMLInputElement | null>(null);
   const [category, setCategory] = useState<"all" | CategoryId>("all");
   const [paymentMode, setPaymentMode] = useState<PaymentMode>("Cash");
   const [customerId, setCustomerId] = useState("");
@@ -269,23 +293,75 @@ export function BillScreen({
 
   return (
     <div className="space-y-4 pb-24">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-[22px] leading-[1.1] font-extrabold text-ink">{t("billTitle")}</h1>
+      <h1 className="text-[22px] leading-[1.1] font-extrabold text-ink">{t("billTitle")}</h1>
+
+      <div className="grid grid-cols-3 gap-2">
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          className="tap min-h-[64px] rounded-2xl bg-surface border border-line flex flex-col items-center justify-center gap-1 text-[13px] font-semibold text-ink"
+        >
+          <Camera className="w-[19px] h-[19px] text-berry" strokeWidth={2} />
+          {t("billPhoto")}
+        </button>
         <button
           type="button"
           onClick={listening ? stopListening : startListening}
-          className={`tap min-h-[48px] px-4 rounded-full flex items-center gap-2 text-[14px] font-semibold ${
-            listening ? "bg-danger text-white" : "bg-berry-soft text-berry"
+          className={`tap min-h-[64px] rounded-2xl border flex flex-col items-center justify-center gap-1 text-[13px] font-semibold ${
+            listening ? "bg-danger text-white border-danger" : "bg-surface text-ink border-line"
           }`}
         >
-          <Mic className="w-4 h-4" />
-          {listening ? t("stopListening") : t("micButton")}
+          <Mic className={`w-[19px] h-[19px] ${listening ? "text-white" : "text-berry"}`} strokeWidth={2} />
+          {listening ? t("stopListening") : t("billVoice")}
+        </button>
+        <button
+          type="button"
+          onClick={() => searchRef.current?.focus()}
+          className="tap min-h-[64px] rounded-2xl bg-surface border border-line flex flex-col items-center justify-center gap-1 text-[13px] font-semibold text-ink"
+        >
+          <Keyboard className="w-[19px] h-[19px] text-berry" strokeWidth={2} />
+          {t("billType")}
         </button>
       </div>
+
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={async (event) => {
+          const file = event.target.files?.[0];
+          if (!file) return;
+          const dataUrl = await downscalePhoto(file, 640);
+          if (dataUrl) {
+            setPhoto(dataUrl);
+            setVoiceNote(t("photoNote"));
+            searchRef.current?.focus();
+          }
+          event.target.value = "";
+        }}
+      />
+
+      {photo ? (
+        <div className="flex items-center gap-3 rounded-2xl bg-surface-2 px-3 py-2.5 anim-fade">
+          <img src={photo} alt="" className="w-12 h-12 rounded-xl object-cover" />
+          <p className="text-[12.5px] font-medium text-ink-2">{t("photoNote")}</p>
+          <button
+            type="button"
+            onClick={() => setPhoto(null)}
+            aria-label={t("close")}
+            className="ml-auto w-8 h-8 rounded-full bg-surface text-ink-2 flex items-center justify-center shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      ) : null}
 
       <div className="relative">
         <Search className="w-5 h-5 text-ink-2 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
+          ref={searchRef}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder={t("searchItems")}
