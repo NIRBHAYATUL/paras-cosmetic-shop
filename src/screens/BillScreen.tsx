@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, Check, Keyboard, Mic, Plus, Search, Trash2, UserPlus, X } from "lucide-react";
 import type { Bill, BillLine, CategoryId, Customer, PaymentMode, Product } from "../types";
 import type { Lang, Translate } from "../i18n";
@@ -12,7 +12,7 @@ import { formatQty, formatRupees, formatRupeesExact, makeId } from "../utils/for
 import { parseVoiceOrder } from "../utils/voiceMatch";
 import { FUZZY_THRESHOLD, bestScore } from "../utils/fuzzy";
 import { processProductPhoto } from "../utils/packshot";
-import { detectProduct } from "../utils/packshotAi";
+import { detectProduct, fixVoice, matchItem } from "../utils/packshotAi";
 
 function downscalePhoto(file: File, max: number): Promise<string> {
   return new Promise((resolve) => {
@@ -72,6 +72,7 @@ export function BillScreen({
   const [lines, setLines] = useState<BillLine[]>([]);
   const [search, setSearch] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
+  const [suggestion, setSuggestion] = useState<{ product: Product; heard: string } | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
@@ -112,6 +113,27 @@ export function BillScreen({
       return `${product.name} ${product.brand} ${(product.aliases ?? []).join(" ")}`.toLowerCase().includes(query);
     });
   }, [products, search, category]);
+
+  // Local match na mile to AI se poochho — sirf suggestion, apne aap kuch nahi badalta.
+  useEffect(() => {
+    const query = search.trim();
+    setSuggestion(null);
+    if (query.length < 4 || filtered.length > 0 || products.length === 0) return;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      const result = await matchItem(
+        query,
+        products.slice(0, 40).map((p) => ({ id: p.id, brand: p.brand, name: p.name, size: p.size }))
+      );
+      if (cancelled || !result) return;
+      const product = products.find((p) => p.id === result.itemId);
+      if (product) setSuggestion({ product, heard: result.heard });
+    }, 700);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [search, filtered, products]);
 
   function addProduct(product: Product, quantity = 1) {
     setError(null);
@@ -169,8 +191,11 @@ export function BillScreen({
     setListening(false);
   }
 
-  function applyHeard(text: string) {
-    const { matches, unknown } = parseVoiceOrder(text, products);
+  async function applyHeard(text: string) {
+    const cleaned = await fixVoice(text);
+    const spoken = cleaned ?? text;
+    if (cleaned && cleaned !== text) setTranscript(cleaned);
+    const { matches, unknown } = parseVoiceOrder(spoken, products);
     for (const match of matches) addProduct(match.product, match.quantity);
     if (unknown.length > 0) {
       setUnmatched((prev) => [
@@ -221,7 +246,7 @@ export function BillScreen({
       };
       recognition.onend = () => {
         setListening(false);
-        if (heard) applyHeard(heard);
+        if (heard) void applyHeard(heard);
       };
       recognitionRef.current = recognition;
       setTranscript("");
@@ -238,14 +263,9 @@ export function BillScreen({
   async function handlePhotoFile(file: File) {
     const detection = await detectProduct(file);
     const result = await processProductPhoto(file, detection?.box);
-    if (result.quality.ok) {
-      setPhoto(result.dataUrl);
-      setVoiceNote(t("photoNote"));
-      searchRef.current?.focus();
-    } else {
-      setPhoto(null);
-      setVoiceNote(t("photoRetry"));
-    }
+    setPhoto(result.dataUrl);
+    setVoiceNote(result.quality.ok ? t("photoNote") : t("photoSoftNote"));
+    searchRef.current?.focus();
   }
 
   function submitBill() {
@@ -474,6 +494,36 @@ export function BillScreen({
         <span className="text-[12px] font-semibold text-ink-2 num">{filtered.length}</span>
       </div>
 
+      {suggestion ? (
+        <Card className="px-4 py-3 flex items-center gap-3 anim-fade">
+          <div className="min-w-0 flex-1">
+            <p className="text-[12px] font-semibold text-ink-2">{t("aiSuggestion")}</p>
+            <p className="text-[14.5px] font-semibold text-ink truncate">
+              {suggestion.product.name}
+              {suggestion.product.brand && suggestion.product.brand !== "—" ? ` · ${suggestion.product.brand}` : ""}
+            </p>
+          </div>
+          <Btn
+            className="shrink-0 min-h-[40px] px-3 text-[13px]"
+            onClick={() => {
+              addProduct(suggestion.product, 1);
+              setSuggestion(null);
+              setSearch("");
+            }}
+          >
+            {t("yes")}
+          </Btn>
+          <button
+            type="button"
+            onClick={() => setSuggestion(null)}
+            aria-label={t("close")}
+            className="shrink-0 w-8 h-8 rounded-full bg-surface-2 text-ink-2 flex items-center justify-center"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </Card>
+      ) : null}
+
       {filtered.length === 0 ? (
         <EmptyState
           mark={<Search className="w-6 h-6" />}
@@ -669,13 +719,8 @@ export function BillScreen({
         onCapture={async (file) => {
           const detection = await detectProduct(file);
           const result = await processProductPhoto(file, detection?.box);
-          if (result.quality.ok) {
-            setPhoto(result.dataUrl);
-            setVoiceNote(t("photoNote"));
-          } else {
-            setPhoto(null);
-            setVoiceNote(t("photoRetry"));
-          }
+          setPhoto(result.dataUrl);
+          setVoiceNote(result.quality.ok ? t("photoNote") : t("photoSoftNote"));
         }}
       />
 

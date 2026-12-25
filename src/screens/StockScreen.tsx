@@ -87,15 +87,12 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
     try {
       const detection = await detectProduct(file);
       const result = await processProductPhoto(file, detection?.box);
-      if (result.quality.ok) {
-        setPhoto(result.dataUrl);
-        setPhotoIssue(false);
-      } else {
-        setPhoto(undefined);
-        setPhotoIssue(true);
-      }
+      // Guard sirf note deta hai — photo hamesha item ke saath jaati hai.
+      setPhoto(result.dataUrl);
+      setPhotoIssue(!result.quality.ok);
     } catch {
-      setPhoto(undefined);
+      const fallback = await processProductPhoto(file).catch(() => null);
+      setPhoto(fallback?.dataUrl);
       setPhotoIssue(true);
     }
   }
@@ -401,8 +398,8 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
               className="hidden"
             />
           </div>
-          <p className={`text-[12px] font-medium leading-snug ${photoIssue || photoError ? "text-danger" : "text-ink-2"}`}>
-            {photoError ?? (photoIssue ? t("photoRetry") : t("photoGuide"))}
+          <p className={`text-[12px] font-medium leading-snug ${photoError ? "text-danger" : "text-ink-2"}`}>
+            {photoError ?? (photoIssue ? t("photoSoftNote") : t("photoGuide"))}
           </p>
 
           <Field label={t("itemName")}>
