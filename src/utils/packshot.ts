@@ -1,0 +1,143 @@
+/**
+ * Dukaandaar ki rough photo ko catalogue jaisa packshot banata hai:
+ * saaf safed background, product centre me, brightness/contrast theek,
+ * halka sharpen, square crop, 1000px. Sab phone pe hi — koi server nahi.
+ */
+const TARGET = 1000;
+const BG_TOLERANCE = 46;
+
+function loadImage(file: File): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("image-decode-failed"));
+    };
+    img.src = url;
+  });
+}
+
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)] ?? 255;
+}
+
+function sharpen(ctx: CanvasRenderingContext2D, width: number, height: number) {
+  const src = ctx.getImageData(0, 0, width, height);
+  const out = ctx.createImageData(width, height);
+  const a = src.data;
+  const b = out.data;
+  const centre = 5;
+  const edge = -1;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const i = (y * width + x) * 4;
+      for (let c = 0; c < 3; c += 1) {
+        let sum = a[i + c] * centre;
+        const left = x > 0 ? a[i - 4 + c] : a[i + c];
+        const right = x < width - 1 ? a[i + 4 + c] : a[i + c];
+        const up = y > 0 ? a[i - width * 4 + c] : a[i + c];
+        const down = y < height - 1 ? a[i + width * 4 + c] : a[i + c];
+        sum += (left + right + up + down) * edge;
+        b[i + c] = Math.max(0, Math.min(255, sum));
+      }
+      b[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(out, 0, 0);
+}
+
+export async function processProductPhoto(file: File): Promise<string> {
+  const img = await loadImage(file);
+  const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
+  const w = Math.max(1, Math.round(img.width * scale));
+  const h = Math.max(1, Math.round(img.height * scale));
+
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("no-canvas");
+  ctx.drawImage(img, 0, 0, w, h);
+
+  const data = ctx.getImageData(0, 0, w, h);
+  const px = data.data;
+
+  // Background = border pixels ka median colour
+  const rs: number[] = [];
+  const gs: number[] = [];
+  const bs: number[] = [];
+  const step = Math.max(1, Math.round(Math.max(w, h) / 60));
+  for (let x = 0; x < w; x += step) {
+    for (const y of [0, 1, h - 2, h - 1]) {
+      const i = (y * w + x) * 4;
+      rs.push(px[i]);
+      gs.push(px[i + 1]);
+      bs.push(px[i + 2]);
+    }
+  }
+  for (let y = 0; y < h; y += step) {
+    for (const x of [0, 1, w - 2, w - 1]) {
+      const i = (y * w + x) * 4;
+      rs.push(px[i]);
+      gs.push(px[i + 1]);
+      bs.push(px[i + 2]);
+    }
+  }
+  const bg = { r: median(rs), g: median(gs), b: median(bs) };
+
+  let minX = w;
+  let minY = h;
+  let maxX = 0;
+  let maxY = 0;
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const i = (y * w + x) * 4;
+      const dist = Math.sqrt((px[i] - bg.r) ** 2 + (px[i + 1] - bg.g) ** 2 + (px[i + 2] - bg.b) ** 2);
+      if (dist <= BG_TOLERANCE) {
+        px[i] = 255;
+        px[i + 1] = 255;
+        px[i + 2] = 255;
+      } else {
+        // halka contrast + brightness boost
+        for (let c = 0; c < 3; c += 1) {
+          const v = px[i + c];
+          const boosted = (v - 128) * 1.08 + 128 + 6;
+          px[i + c] = Math.max(0, Math.min(255, boosted));
+        }
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  ctx.putImageData(data, 0, 0);
+
+  const hasContent = maxX > minX && maxY > minY;
+  const pad = hasContent ? Math.round(Math.max(maxX - minX, maxY - minY) * 0.08) : 0;
+  const cx0 = hasContent ? Math.max(0, minX - pad) : 0;
+  const cy0 = hasContent ? Math.max(0, minY - pad) : 0;
+  const cw = hasContent ? Math.min(w - cx0, maxX - minX + pad * 2) : w;
+  const ch = hasContent ? Math.min(h - cy0, maxY - minY + pad * 2) : h;
+
+  const side = Math.max(cw, ch);
+  const out = document.createElement("canvas");
+  out.width = TARGET;
+  out.height = TARGET;
+  const octx = out.getContext("2d");
+  if (!octx) throw new Error("no-canvas");
+  octx.fillStyle = "#ffffff";
+  octx.fillRect(0, 0, TARGET, TARGET);
+  const drawW = (cw / side) * TARGET;
+  const drawH = (ch / side) * TARGET;
+  octx.drawImage(canvas, cx0, cy0, cw, ch, (TARGET - drawW) / 2, (TARGET - drawH) / 2, drawW, drawH);
+
+  sharpen(octx, TARGET, TARGET);
+  return out.toDataURL("image/jpeg", 0.88);
+}
