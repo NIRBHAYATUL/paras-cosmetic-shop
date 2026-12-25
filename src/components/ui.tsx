@@ -10,7 +10,7 @@ interface BtnProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANTS: Record<BtnVariant, string> = {
   primary:
-    "text-white bg-[linear-gradient(180deg,#c81b57_0%,#b7164b_100%)] shadow-[0_1px_2px_rgba(142,15,58,0.35),0_8px_20px_rgba(183,22,75,0.22)] hover:bg-[linear-gradient(180deg,#b7164b_0%,#9e1140_100%)]",
+    "text-white bg-[linear-gradient(180deg,#b7164b_0%,#8e0f3a_100%)] shadow-[0_1px_2px_rgba(125,13,51,0.18)] active:bg-[linear-gradient(180deg,#a51245_0%,#7d0d33_100%)] hover:bg-[linear-gradient(180deg,#a51245_0%,#7d0d33_100%)]",
   secondary: "bg-surface text-ink border border-line hover:border-ink/20",
   ghost: "bg-transparent text-berry",
   danger: "bg-danger text-white",
@@ -189,17 +189,17 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <Card className="px-6 py-8 text-center anim-rise">
+    <Card className="px-5 py-6 text-center anim-rise">
       {mark ? (
         <div className="mx-auto mb-4 w-12 h-12 rounded-full bg-berry-soft text-berry flex items-center justify-center">
           {mark}
         </div>
       ) : null}
-      <h3 className="text-[16.5px] font-bold text-ink tracking-[-0.01em]">{title}</h3>
-      <p className="text-[13.5px] font-medium text-ink-2 mt-1.5 leading-relaxed max-w-[290px] mx-auto">
+      <h3 className="text-[15.5px] font-bold text-ink tracking-[-0.01em]">{title}</h3>
+      <p className="text-[13px] font-medium text-ink-2 mt-1 leading-relaxed max-w-[290px] mx-auto">
         {body}
       </p>
-      {action ? <div className="mt-5 flex justify-center">{action}</div> : null}
+      {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
     </Card>
   );
 }
@@ -207,7 +207,7 @@ export function EmptyState({
 export function Toast({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <div className="fixed left-1/2 -translate-x-1/2 bottom-[88px] z-[60] w-[calc(100%-32px)] max-w-[420px] anim-rise">
+    <div className="fixed left-1/2 -translate-x-1/2 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[60] w-[calc(100%-32px)] max-w-[420px] anim-rise">
       <div className="bg-ink/92 text-white rounded-[10px] px-3.5 py-2.5 text-[13px] font-semibold shadow-[0_10px_24px_rgba(27,18,20,0.22)] text-center backdrop-blur">
         {message}
       </div>
