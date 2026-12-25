@@ -1,10 +1,32 @@
 /**
- * Dukaandaar ki rough photo ko catalogue jaisa packshot banata hai:
- * saaf safed background, product centre me, brightness/contrast theek,
- * halka sharpen, square crop, 1000px. Sab phone pe hi — koi server nahi.
+ * Dukaandaar ki rough photo ko catalogue jaisa packshot banata hai — sab phone pe.
+ * Saath me quality check: agar photo se saaf cutout nahi bana to batata hai,
+ * taaki kachra image kabhi store ya dikhe na ho.
  */
 const TARGET = 1000;
-const BG_TOLERANCE = 46;
+const STEP_TOL = 30;
+const MAX_DIST = 110;
+
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface PackshotQuality {
+  ok: boolean;
+  reason?: "nothing-found" | "background-left" | "clipped" | "ragged" | "holes";
+  coverage: number;
+  clipped: boolean;
+  ragged: number;
+  holes: number;
+}
+
+export interface PackshotResult {
+  dataUrl: string;
+  quality: PackshotQuality;
+}
 
 function loadImage(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -20,11 +42,6 @@ function loadImage(file: File): Promise<HTMLImageElement> {
     };
     img.src = url;
   });
-}
-
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)] ?? 255;
 }
 
 function sharpen(ctx: CanvasRenderingContext2D, width: number, height: number) {
@@ -52,7 +69,7 @@ function sharpen(ctx: CanvasRenderingContext2D, width: number, height: number) {
   ctx.putImageData(out, 0, 0);
 }
 
-export async function processProductPhoto(file: File): Promise<string> {
+export async function processProductPhoto(file: File, box?: Box): Promise<PackshotResult> {
   const img = await loadImage(file);
   const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
   const w = Math.max(1, Math.round(img.width * scale));
@@ -64,35 +81,38 @@ export async function processProductPhoto(file: File): Promise<string> {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("no-canvas");
   ctx.drawImage(img, 0, 0, w, h);
-
   const data = ctx.getImageData(0, 0, w, h);
   const px = data.data;
 
-  // Background = kinare se juda hua area, local colour se compare karke.
-  // Isse gradient/clutter wala background bhi saaf hota hai, aur product ke
-  // andar ke safed hisse (label, cap) safe rehte hain.
+  // AI se aaya box (0-1) ho to usi area par kaam karo — clutter bahar reh jata hai.
+  const rx = box ? Math.max(0, Math.min(w - 2, Math.round(box.x * w))) : 0;
+  const ry = box ? Math.max(0, Math.min(h - 2, Math.round(box.y * h))) : 0;
+  const rw = box ? Math.max(2, Math.min(w - rx, Math.round(box.w * w))) : w;
+  const rh = box ? Math.max(2, Math.min(h - ry, Math.round(box.h * h))) : h;
+
   const isBg = new Uint8Array(w * h);
   const stack: number[] = [];
-  const push = (x: number, y: number) => {
+  const pushIfInside = (x: number, y: number) => {
+    if (x < rx || y < ry || x >= rx + rw || y >= ry + rh) return;
     const idx = y * w + x;
     if (!isBg[idx]) {
       isBg[idx] = 1;
       stack.push(idx);
     }
   };
-  for (let x = 0; x < w; x += 1) {
-    push(x, 0);
-    push(x, h - 1);
+  for (let x = rx; x < rx + rw; x += 1) {
+    pushIfInside(x, ry);
+    pushIfInside(x, ry + rh - 1);
   }
-  for (let y = 0; y < h; y += 1) {
-    push(0, y);
-    push(w - 1, y);
+  for (let y = ry; y < ry + rh; y += 1) {
+    pushIfInside(rx, y);
+    pushIfInside(rx + rw - 1, y);
   }
-  const STEP_TOL = 30;
-  const MAX_DIST = 110;
-  const seedR = px[0];
-  const seedG = px[1];
-  const seedB = px[2];
+  const seedIdx = ry * w + rx;
+  const seedR = px[seedIdx * 4];
+  const seedG = px[seedIdx * 4 + 1];
+  const seedB = px[seedIdx * 4 + 2];
+
   while (stack.length) {
     const idx = stack.pop() as number;
     const x = idx % w;
@@ -101,13 +121,12 @@ export async function processProductPhoto(file: File): Promise<string> {
     const r = px[i];
     const g = px[i + 1];
     const b = px[i + 2];
-    const far = Math.sqrt((r - seedR) ** 2 + (g - seedG) ** 2 + (b - seedB) ** 2);
-    if (far > MAX_DIST) continue;
+    if (Math.sqrt((r - seedR) ** 2 + (g - seedG) ** 2 + (b - seedB) ** 2) > MAX_DIST) continue;
     const neighbours = [
-      x > 0 ? idx - 1 : -1,
-      x < w - 1 ? idx + 1 : -1,
-      y > 0 ? idx - w : -1,
-      y < h - 1 ? idx + w : -1,
+      x > rx ? idx - 1 : -1,
+      x < rx + rw - 1 ? idx + 1 : -1,
+      y > ry ? idx - w : -1,
+      y < ry + rh - 1 ? idx + w : -1,
     ];
     for (const n of neighbours) {
       if (n < 0 || isBg[n]) continue;
@@ -124,27 +143,70 @@ export async function processProductPhoto(file: File): Promise<string> {
   let minY = h;
   let maxX = 0;
   let maxY = 0;
-  for (let y = 0; y < h; y += 1) {
-    for (let x = 0; x < w; x += 1) {
+  let product = 0;
+  let edgePixels = 0;
+  let ringTotal = 0;
+  let ringProduct = 0;
+  for (let y = ry; y < ry + rh; y += 1) {
+    for (let x = rx; x < rx + rw; x += 1) {
       const idx = y * w + x;
       const i = idx * 4;
       if (isBg[idx]) {
         px[i] = 255;
         px[i + 1] = 255;
         px[i + 2] = 255;
+
       } else {
         for (let c = 0; c < 3; c += 1) {
           const v = px[i + c];
           px[i + c] = Math.max(0, Math.min(255, (v - 128) * 1.03 + 128 + 2));
         }
+        product += 1;
         if (x < minX) minX = x;
         if (y < minY) minY = y;
         if (x > maxX) maxX = x;
         if (y > maxY) maxY = y;
+        const bgNeighbours =
+          (isBg[idx - 1] ? 1 : 0) + (isBg[idx + 1] ? 1 : 0) + (isBg[idx - w] ? 1 : 0) + (isBg[idx + w] ? 1 : 0);
+        if (bgNeighbours >= 2) edgePixels += 1;
       }
     }
   }
   ctx.putImageData(data, 0, 0);
+
+  // kinare ki patti saaf honi chahiye — packshot me product ke aas-paas white margin hota hai
+  const ringW = Math.max(2, Math.round(Math.min(rw, rh) * 0.03));
+  for (let y = ry; y < ry + rh; y += 1) {
+    for (let x = rx; x < rx + rw; x += 1) {
+      const nearEdge =
+        x - rx < ringW || y - ry < ringW || rx + rw - 1 - x < ringW || ry + rh - 1 - y < ringW;
+      if (!nearEdge) continue;
+      ringTotal += 1;
+      if (!isBg[y * w + x]) ringProduct += 1;
+    }
+  }
+  const edgeRing = ringTotal > 0 ? ringProduct / ringTotal : 1;
+  const area = rw * rh;
+  const coverage = product / area;
+  const ragged = product > 0 ? edgePixels / product : 1;
+  const clipped = box
+    ? false
+    : minX <= rx || minY <= ry || maxX >= rx + rw - 1 || maxY >= ry + rh - 1;
+
+  let reason: PackshotQuality["reason"];
+  if (product < area * 0.04) reason = "nothing-found";
+  else if (coverage > 0.85) reason = "background-left";
+  else if (edgeRing > 0.18) reason = "background-left";
+  else if (clipped && edgeRing > 0.1) reason = "clipped";
+
+  const quality: PackshotQuality = {
+    ok: !reason,
+    reason,
+    coverage: Math.round(coverage * 100) / 100,
+    clipped,
+    ragged: Math.round(ragged * 100) / 100,
+    holes: Math.round(edgeRing * 100) / 100,
+  };
 
   const hasContent = maxX > minX && maxY > minY;
   const pad = hasContent ? Math.round(Math.max(maxX - minX, maxY - minY) * 0.08) : 0;
@@ -166,12 +228,8 @@ export async function processProductPhoto(file: File): Promise<string> {
   const dx = (TARGET - drawW) / 2;
   const dy = (TARGET - drawH) / 2;
 
-  // halki contact shadow — product zameen pe rakha lage, icon jaisa flat nahi
   const shadowY = dy + drawH - TARGET * 0.012;
-  const shadow = octx.createRadialGradient(
-    TARGET / 2, shadowY, 0,
-    TARGET / 2, shadowY, Math.max(1, drawW * 0.42)
-  );
+  const shadow = octx.createRadialGradient(TARGET / 2, shadowY, 0, TARGET / 2, shadowY, Math.max(1, drawW * 0.42));
   shadow.addColorStop(0, "rgba(27,18,20,0.16)");
   shadow.addColorStop(0.55, "rgba(27,18,20,0.07)");
   shadow.addColorStop(1, "rgba(27,18,20,0)");
@@ -184,7 +242,7 @@ export async function processProductPhoto(file: File): Promise<string> {
   octx.restore();
 
   octx.drawImage(canvas, cx0, cy0, cw, ch, dx, dy, drawW, drawH);
-
   sharpen(octx, TARGET, TARGET);
-  return out.toDataURL("image/jpeg", 0.88);
+
+  return { dataUrl: out.toDataURL("image/jpeg", 0.88), quality };
 }
