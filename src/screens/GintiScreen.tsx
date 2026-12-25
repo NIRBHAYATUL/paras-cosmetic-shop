@@ -108,7 +108,7 @@ export function GintiScreen({ t, products, bills, draft, onDraftChange, onSave, 
             ))}
           </div>
 
-          <div className="fixed left-0 right-0 bottom-[76px] z-30 px-4">
+          <div className="fixed left-0 right-0 bottom-[calc(88px+env(safe-area-inset-bottom))] z-30 px-4">
             <div className="max-w-[720px] mx-auto">
               <Btn
                 full
