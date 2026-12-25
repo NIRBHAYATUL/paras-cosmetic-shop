@@ -4,6 +4,7 @@ import type { CategoryId, Product } from "../types";
 import type { Translate } from "../i18n";
 import { CATEGORY_KEYS, UNIT_KEYS } from "../i18n";
 import { CATEGORY_LIST } from "../data/categories";
+import { processProductPhoto } from "../utils/packshot";
 import { ProductThumb } from "../components/ProductThumb";
 import { Btn, Card, Chip, EmptyState, Field, inputClass, Sheet, Stepper } from "../components/ui";
 import {
@@ -69,8 +70,8 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
   async function pickPhoto(file: File | undefined) {
     if (!file) return;
     try {
-      const compressed = await compressImageFile(file, 640, 0.7);
-      setPhoto(compressed.dataUrl);
+      const processed = await processProductPhoto(file);
+      setPhoto(processed);
     } catch {
       setPhoto(undefined);
     }
@@ -132,7 +133,7 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
         <div>
           <h1 className="text-[22px] leading-[1.1] font-semibold text-ink">{t("stockTitle")}</h1>
           <p className="text-[13px] text-ink-2 mt-0.5 num">
-            {products.length} {t("items")} · {t("stockValue")} {formatRupees(stockValue)}
+            {products.length} {t("items")} · {t("stockValueCost")} {formatRupees(stockValue)}
           </p>
         </div>
         <Btn className="min-h-[44px] px-4" onClick={() => setAddOpen(true)}>
@@ -302,9 +303,9 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
       <Sheet open={addOpen} onClose={() => setAddOpen(false)} title={t("addItem")}>
         <div className="space-y-3">
           <div className="flex items-center gap-3">
-            <div className="w-[72px] h-[72px] rounded-2xl bg-surface-2 overflow-hidden flex items-center justify-center shrink-0">
+            <div className="w-[88px] h-[88px] rounded-2xl bg-white border border-line overflow-hidden flex items-center justify-center shrink-0">
               {photo ? (
-                <img src={photo} alt="" className="w-full h-full object-cover" />
+                <img src={photo} alt="" className="w-full h-full object-contain" />
               ) : (
                 <ImagePlus className="w-6 h-6 text-ink-2" />
               )}

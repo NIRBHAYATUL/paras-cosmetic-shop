@@ -8,6 +8,7 @@ import { ProductThumb } from "../components/ProductThumb";
 import { Btn, Card, Chip, EmptyState, Field, inputClass, Sheet, Stepper } from "../components/ui";
 import { formatQty, formatRupees, formatRupeesExact, makeId } from "../utils/format";
 import { parseVoiceOrder } from "../utils/voiceMatch";
+import { processProductPhoto } from "../utils/packshot";
 
 function downscalePhoto(file: File, max: number): Promise<string> {
   return new Promise((resolve) => {
@@ -333,7 +334,7 @@ export function BillScreen({
         onChange={async (event) => {
           const file = event.target.files?.[0];
           if (!file) return;
-          const dataUrl = await downscalePhoto(file, 640);
+          const dataUrl = await processProductPhoto(file);
           if (dataUrl) {
             setPhoto(dataUrl);
             setVoiceNote(t("photoNote"));
