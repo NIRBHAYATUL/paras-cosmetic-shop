@@ -1,4 +1,5 @@
 import type { Product } from "../types";
+import { bestScore } from "./fuzzy";
 
 /**
  * Mic se aaya Hindi/Hinglish vaakya tod kar dukaan ke item se milata hai.
@@ -86,6 +87,8 @@ function scorePhrase(phrase: string, product: Product): number {
     .filter(Boolean);
 
   let score = 0;
+  // Spelling galat ho ("lakmi", "kajel") to bhi sahi item mile — bina internet.
+  if (bestScore(phrase, haystacks) >= 0.8) return 40;
   for (const hay of haystacks) {
     if (!hay) continue;
     if (phrase.includes(hay)) {

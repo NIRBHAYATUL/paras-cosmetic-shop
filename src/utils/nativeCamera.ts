@@ -5,6 +5,8 @@
 interface NativeBridge {
   hasNativeCamera?: () => boolean;
   capturePhoto?: () => void;
+  appVersion?: () => string;
+  checkForUpdate?: () => void;
 }
 
 declare global {
@@ -57,4 +59,28 @@ export async function dataUrlToFile(dataUrl: string, name = "camera.jpg"): Promi
   } catch {
     return null;
   }
+}
+
+export function nativeAppVersion(): string | null {
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.appVersion === "function") {
+      const version = window.AndroidBridge.appVersion();
+      return typeof version === "string" && version.trim() ? version.trim() : null;
+    }
+  } catch {
+    // bridge ne error diya - row chhupa denge
+  }
+  return null;
+}
+
+export function nativeCheckForUpdate(): boolean {
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.checkForUpdate === "function") {
+      window.AndroidBridge.checkForUpdate();
+      return true;
+    }
+  } catch {
+    // ignore
+  }
+  return false;
 }
