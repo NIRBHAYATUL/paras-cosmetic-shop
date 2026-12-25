@@ -226,3 +226,22 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- credit card shimmer (ek baar) ---------- */
+@keyframes shimmer-once {
+  0% {
+    background-position: -140% 0;
+  }
+  100% {
+    background-position: 240% 0;
+  }
+}
+
+.name-shimmer {
+  background-image: linear-gradient(100deg, #1b1214 32%, #b7164b 46%, #b8862f 54%, #1b1214 68%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer-once 1.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s 1 both;
+}
