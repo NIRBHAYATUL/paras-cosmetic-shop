@@ -1,4 +1,4 @@
-# Paras Cosmetic — shop app
+# Bahu Beti Cosmetics — shop app
 
 **Live: https://nirbhayatul.github.io/paras-cosmetic-shop/**
 
