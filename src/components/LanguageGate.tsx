@@ -48,7 +48,7 @@ export function LanguageGate({
                 onClick={() => setPicked(option.id)}
                 aria-pressed={active}
                 className={`tap w-full min-h-[64px] px-5 rounded-2xl flex items-center justify-between gap-3 border bg-surface ${
-                  active ? "border-berry ring-2 ring-berry/15" : "border-line"
+                  active ? "border-berry" : "border-line"
                 }`}
               >
                 <span className="flex items-center gap-3">

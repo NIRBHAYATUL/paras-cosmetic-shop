@@ -12,8 +12,8 @@ export function Splash({ t, fading }: { t: Translate; fading: boolean }) {
       }`}
     >
       <div className="anim-rise flex flex-col items-center">
-        <ShopLogo size={168} className="shadow-[0_18px_40px_rgba(183,22,75,0.18)]" />
-        <div className="mt-7 h-px w-16 gold-line" />
+        <ShopLogo size={168} />
+        <div className="mt-6 h-px w-16 gold-line" />
         <p className="mt-5 eyebrow text-[11px] tracking-[0.16em]">{t("tagline")}</p>
       </div>
     </div>
