@@ -13,6 +13,7 @@ import { makeT } from "./i18n";
 import { buildEmptyShopState } from "./data/initialState";
 import { ShopLogo } from "./components/ShopLogo";
 import { LanguageGate } from "./components/LanguageGate";
+import { Splash } from "./components/Splash";
 import { Toast } from "./components/ui";
 import { AajScreen } from "./screens/AajScreen";
 import { BillScreen } from "./screens/BillScreen";
@@ -61,6 +62,7 @@ export default function App() {
   const [state, setState] = useState<ShopState>(loadState);
   const [tab, setTab] = useState<AppTab>("aaj");
   const [toast, setToast] = useState<string | null>(null);
+  const [splashStage, setSplashStage] = useState<"show" | "fading" | "done">("show");
 
   const t = makeT(lang ?? "hi");
 
@@ -73,8 +75,17 @@ export default function App() {
   }, [state]);
 
   useEffect(() => {
+    const fade = window.setTimeout(() => setSplashStage("fading"), 2600);
+    const done = window.setTimeout(() => setSplashStage("done"), 3100);
+    return () => {
+      window.clearTimeout(fade);
+      window.clearTimeout(done);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!toast) return;
-    const id = window.setTimeout(() => setToast(null), 2600);
+    const id = window.setTimeout(() => setToast(null), 1900);
     return () => window.clearTimeout(id);
   }, [toast]);
 
@@ -289,7 +300,12 @@ export default function App() {
   }
 
   if (!lang) {
-    return <LanguageGate t={t} onChoose={chooseLang} />;
+    return (
+      <>
+        {splashStage !== "done" ? <Splash t={t} fading={splashStage === "fading"} /> : null}
+        <LanguageGate t={t} onChoose={chooseLang} />
+      </>
+    );
   }
 
   const tabs: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
@@ -302,14 +318,15 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-canvas flex flex-col">
+      {splashStage !== "done" ? <Splash t={t} fading={splashStage === "fading"} /> : null}
       <Toast message={toast} />
 
       <header className="sticky top-0 z-40 bg-canvas/85 backdrop-blur-xl border-b border-line">
         <div className="max-w-[560px] mx-auto px-4 h-[60px] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <ShopLogo size={32} />
+            <ShopLogo size={40} />
             <div className="min-w-0">
-              <p className="text-[15.5px] font-extrabold text-ink leading-tight truncate tracking-[-0.02em]">
+              <p className="brand-font text-[16px] font-bold text-ink leading-tight truncate">
                 {t("appName")}
               </p>
               <p className="eyebrow leading-tight truncate mt-0.5">{t("tagline")}</p>

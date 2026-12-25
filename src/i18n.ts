@@ -3,8 +3,8 @@ export type Lang = "hi" | "en";
 type Dict = Record<string, string>;
 
 const hi: Dict = {
-  appName: "पारस कॉस्मेटिक",
-  tagline: "बिल · उधार · स्टॉक",
+  appName: "बहू बेटी कॉस्मेटिक्स",
+  tagline: "ब्यूटी · केयर · कॉन्फिडेंस",
   close: "बंद करें",
   cancel: "रद्द करें",
   save: "सेव करें",
@@ -12,6 +12,7 @@ const hi: Dict = {
   search: "खोजें",
   today: "आज",
   items: "आइटम",
+  itemsTitle: "आइटम",
   language: "भाषा",
 
   navToday: "आज",
@@ -180,7 +181,7 @@ const hi: Dict = {
   clearYes: "हां, मिटाएं",
   keep: "रहने दें",
   cleared: "सारा डेटा मिट गया",
-  aboutLine: "पारस कॉस्मेटिक · बिल, उधार और स्टॉक",
+  aboutLine: "बहू बेटी कॉस्मेटिक्स · बिल, उधार और स्टॉक",
 
   unitPack: "पैकेट",
   unitPcs: "नग",
@@ -202,8 +203,8 @@ const hi: Dict = {
 };
 
 const en: Dict = {
-  appName: "Paras Cosmetic",
-  tagline: "Billing · Credit · Stock",
+  appName: "Bahu Beti Cosmetics",
+  tagline: "Beauty · Care · Confidence",
   close: "Close",
   cancel: "Cancel",
   save: "Save",
@@ -211,6 +212,7 @@ const en: Dict = {
   search: "Search",
   today: "Today",
   items: "items",
+  itemsTitle: "Items",
   language: "Language",
 
   navToday: "Today",
@@ -379,7 +381,7 @@ const en: Dict = {
   clearYes: "Yes, clear",
   keep: "Keep",
   cleared: "All data cleared",
-  aboutLine: "Paras Cosmetic · Billing, credit and stock",
+  aboutLine: "Bahu Beti Cosmetics · Billing, credit and stock",
 
   unitPack: "pack",
   unitPcs: "pcs",

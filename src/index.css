@@ -1,22 +1,23 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #fcfbfa;
+  --color-canvas: #fdf8f6;
   --color-surface: #ffffff;
-  --color-surface-2: #f7f3f1;
-  --color-ink: #1a1518;
-  --color-ink-2: #6b6166;
-  --color-line: #ece6e3;
-  --color-berry: #7a2b4a;
-  --color-berry-dark: #5c1f36;
-  --color-berry-soft: #f8ecf0;
-  --color-gold: #a9855b;
-  --color-gold-soft: #f8f1e7;
-  --color-green: #1f6f5c;
-  --color-green-soft: #eaf2ef;
+  --color-surface-2: #fbf1f0;
+  --color-ink: #1b1214;
+  --color-ink-2: #6e5f63;
+  --color-line: #f2e3df;
+  --color-berry: #b7164b;
+  --color-berry-dark: #8e0f3a;
+  --color-berry-soft: #fce9ef;
+  --color-gold: #b8862f;
+  --color-gold-soft: #fbf2df;
+  --color-green: #1c6b57;
+  --color-green-soft: #e9f3ee;
   --color-danger: #a8251f;
   --color-danger-soft: #fbecea;
   --font-sans: "Manrope", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-brand: "Playfair Display", "Noto Serif Devanagari", Georgia, serif;
 }
 
 @layer base {
@@ -40,10 +41,11 @@
 
   body {
     background-image: radial-gradient(
-      1100px 420px at 50% -260px,
-      rgba(122, 43, 74, 0.05) 0%,
-      rgba(122, 43, 74, 0) 70%
-    );
+        1100px 460px at 50% -280px,
+        rgba(183, 22, 75, 0.07) 0%,
+        rgba(183, 22, 75, 0) 70%
+      ),
+      radial-gradient(700px 320px at 100% 0%, rgba(184, 134, 47, 0.05) 0%, rgba(184, 134, 47, 0) 65%);
     background-repeat: no-repeat;
   }
 
@@ -82,7 +84,19 @@
   background-color: var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: 16px;
-  box-shadow: 0 1px 2px rgba(26, 21, 24, 0.05);
+}
+
+.brand-font {
+  font-family: var(--font-brand);
+  letter-spacing: -0.01em;
+}
+
+.hero-card {
+  background-image: linear-gradient(178deg, #fff6f9 0%, #ffffff 62%);
+}
+
+.gold-line {
+  background-image: linear-gradient(90deg, rgba(184, 134, 47, 0) 0%, #d9b169 50%, rgba(184, 134, 47, 0) 100%);
 }
 
 .card-flat {
