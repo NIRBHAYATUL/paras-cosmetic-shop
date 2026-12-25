@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { Check, Globe, ShieldCheck, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Globe, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 import type { Lang, Translate } from "../i18n";
 import { Btn, Card, Sheet } from "../components/ui";
 import { ShopLogo } from "../components/ShopLogo";
+import { nativeAppVersion, nativeCheckForUpdate } from "../utils/nativeCamera";
 
 interface SettingsScreenProps {
   t: Translate;
@@ -14,6 +15,11 @@ interface SettingsScreenProps {
 
 export function SettingsScreen({ t, lang, onChangeLang, onClearAll, onToast }: SettingsScreenProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [appVersion, setAppVersion] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAppVersion(nativeAppVersion());
+  }, []);
 
   const options: Array<{ id: Lang; label: string }> = [
     { id: "hi", label: t("hindi") },
@@ -47,6 +53,23 @@ export function SettingsScreen({ t, lang, onChangeLang, onClearAll, onToast }: S
           ))}
         </div>
       </Card>
+
+      {appVersion ? (
+        <Card className="px-4 py-4 space-y-3">
+          <div className="flex items-center gap-2 text-berry">
+            <RefreshCw className="w-4 h-4" />
+            <span className="text-[13px] font-semibold">{t("updateTitle")}</span>
+            <span className="ml-auto text-[12px] text-ink-2 num">
+              {t("versionLabel")} {appVersion}
+            </span>
+          </div>
+          <p className="text-[13px] text-ink-2 leading-relaxed">{t("updateBody")}</p>
+          <Btn variant="secondary" full onClick={() => nativeCheckForUpdate()}>
+            <RefreshCw className="w-4 h-4" />
+            {t("updateCheck")}
+          </Btn>
+        </Card>
+      ) : null}
 
       <Card className="px-4 py-4 space-y-3">
         <div className="flex items-center gap-2 text-green">

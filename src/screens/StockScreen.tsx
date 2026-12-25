@@ -5,6 +5,7 @@ import type { Translate } from "../i18n";
 import { CATEGORY_KEYS, UNIT_KEYS } from "../i18n";
 import { CATEGORY_LIST } from "../data/categories";
 import { processProductPhoto } from "../utils/packshot";
+import { FUZZY_THRESHOLD, bestScore } from "../utils/fuzzy";
 import { detectProduct } from "../utils/packshotAi";
 import { ProductThumb } from "../components/ProductThumb";
 import { CameraSheet } from "../components/CameraSheet";
@@ -64,7 +65,11 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     return products.filter((product) => {
-      if (query && !`${product.name} ${product.brand}`.toLowerCase().includes(query)) return false;
+      if (query) {
+        const fields = [product.name, product.brand, ...(product.aliases ?? [])];
+        const hit = `${product.name} ${product.brand}`.toLowerCase().includes(query) || bestScore(query, fields) >= FUZZY_THRESHOLD;
+        if (!hit) return false;
+      }
       if (filter === "low" && product.stock > product.lowThreshold) return false;
       if (filter === "expiry") {
         const status = getExpiryStatus(product.expiryDate).status;

@@ -10,6 +10,7 @@ import { captureNativePhoto, dataUrlToFile, hasNativeCamera } from "../utils/nat
 import { Btn, Card, Chip, EmptyState, Field, inputClass, Sheet, Stepper } from "../components/ui";
 import { formatQty, formatRupees, formatRupeesExact, makeId } from "../utils/format";
 import { parseVoiceOrder } from "../utils/voiceMatch";
+import { FUZZY_THRESHOLD, bestScore } from "../utils/fuzzy";
 import { processProductPhoto } from "../utils/packshot";
 import { detectProduct } from "../utils/packshotAi";
 
@@ -106,9 +107,9 @@ export function BillScreen({
     return products.filter((product) => {
       if (category !== "all" && product.category !== category) return false;
       if (!query) return true;
-      return `${product.name} ${product.brand} ${(product.aliases ?? []).join(" ")}`
-        .toLowerCase()
-        .includes(query);
+      const fields = [product.name, product.brand, ...(product.aliases ?? [])];
+      if (bestScore(query, fields) >= FUZZY_THRESHOLD) return true;
+      return `${product.name} ${product.brand} ${(product.aliases ?? []).join(" ")}`.toLowerCase().includes(query);
     });
   }, [products, search, category]);
 
