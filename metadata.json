@@ -1,6 +1,8 @@
 {
-  "name": "Dukaan app",
-  "description": "Gaon ke parchoon aur cosmetic dukaan ke liye Hinglish bill, stock, shaam ki ginti, profit aur udhaar khata app.",
-  "requestFramePermissions": ["microphone", "camera"],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "name": "Paras Cosmetic",
+  "description": "Paras Cosmetic dukaan ke liye Hinglish bill, stock, shaam ki ginti, profit aur udhaar khata app.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera"
+  ]
 }
