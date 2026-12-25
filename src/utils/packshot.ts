@@ -32,8 +32,8 @@ function sharpen(ctx: CanvasRenderingContext2D, width: number, height: number) {
   const out = ctx.createImageData(width, height);
   const a = src.data;
   const b = out.data;
-  const centre = 5;
-  const edge = -1;
+  const centre = 4;
+  const edge = -0.6;
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const i = (y * width + x) * 4;
@@ -104,11 +104,12 @@ export async function processProductPhoto(file: File): Promise<string> {
         px[i + 1] = 255;
         px[i + 2] = 255;
       } else {
-        // halka contrast + brightness boost
+        // halka contrast + brightness, clipping se bachne ke liye gentle
+        const soft = dist < BG_TOLERANCE * 1.7 ? (dist - BG_TOLERANCE) / (BG_TOLERANCE * 0.7) : 1;
         for (let c = 0; c < 3; c += 1) {
           const v = px[i + c];
-          const boosted = (v - 128) * 1.08 + 128 + 6;
-          px[i + c] = Math.max(0, Math.min(255, boosted));
+          const boosted = Math.max(0, Math.min(255, (v - 128) * 1.04 + 128 + 3));
+          px[i + c] = Math.round(255 - (255 - boosted) * soft);
         }
         if (x < minX) minX = x;
         if (y < minY) minY = y;
@@ -136,7 +137,27 @@ export async function processProductPhoto(file: File): Promise<string> {
   octx.fillRect(0, 0, TARGET, TARGET);
   const drawW = (cw / side) * TARGET;
   const drawH = (ch / side) * TARGET;
-  octx.drawImage(canvas, cx0, cy0, cw, ch, (TARGET - drawW) / 2, (TARGET - drawH) / 2, drawW, drawH);
+  const dx = (TARGET - drawW) / 2;
+  const dy = (TARGET - drawH) / 2;
+
+  // halki contact shadow — product zameen pe rakha lage, icon jaisa flat nahi
+  const shadowY = dy + drawH - TARGET * 0.012;
+  const shadow = octx.createRadialGradient(
+    TARGET / 2, shadowY, 0,
+    TARGET / 2, shadowY, Math.max(1, drawW * 0.42)
+  );
+  shadow.addColorStop(0, "rgba(27,18,20,0.16)");
+  shadow.addColorStop(0.55, "rgba(27,18,20,0.07)");
+  shadow.addColorStop(1, "rgba(27,18,20,0)");
+  octx.save();
+  octx.translate(TARGET / 2, shadowY);
+  octx.scale(1, 0.16);
+  octx.translate(-TARGET / 2, -shadowY);
+  octx.fillStyle = shadow;
+  octx.fillRect(0, shadowY - drawW * 0.5, TARGET, drawW);
+  octx.restore();
+
+  octx.drawImage(canvas, cx0, cy0, cw, ch, dx, dy, drawW, drawH);
 
   sharpen(octx, TARGET, TARGET);
   return out.toDataURL("image/jpeg", 0.88);
