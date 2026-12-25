@@ -123,7 +123,7 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-[28px] leading-[1.1] font-semibold text-ink">{t("stockTitle")}</h1>
+          <h1 className="text-[22px] leading-[1.1] font-semibold text-ink">{t("stockTitle")}</h1>
           <p className="text-[13px] text-ink-2 mt-0.5 num">
             {products.length} {t("items")} · {t("stockValue")} {formatRupees(stockValue)}
           </p>
@@ -304,8 +304,9 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
                 type="number"
                 inputMode="decimal"
                 value={selling}
+                min={0}
                 onChange={(event) => {
-                  setSelling(event.target.value);
+                  setSelling(event.target.value.replace(/[^0-9.]/g, ""));
                   if (!costTouched && Number(event.target.value) > 0) {
                     setCost(String(suggestPurchasePrice(Number(event.target.value))));
                   }
@@ -318,9 +319,10 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
                 type="number"
                 inputMode="decimal"
                 value={cost}
+                min={0}
                 onChange={(event) => {
                   setCostTouched(true);
-                  setCost(event.target.value);
+                  setCost(event.target.value.replace(/[^0-9.]/g, ""));
                 }}
                 className={inputClass}
               />

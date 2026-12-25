@@ -203,7 +203,14 @@ export function BillScreen({
     }
   }
 
+  const savingRef = useRef(false);
+
   function submitBill() {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    window.setTimeout(() => {
+      savingRef.current = false;
+    }, 900);
     if (lines.length === 0) {
       setError(t("errNoItems"));
       return;
@@ -249,7 +256,7 @@ export function BillScreen({
   if (products.length === 0) {
     return (
       <div className="space-y-4">
-        <h1 className="text-[28px] leading-[1.1] font-semibold text-ink">{t("billTitle")}</h1>
+        <h1 className="text-[22px] leading-[1.1] font-semibold text-ink">{t("billTitle")}</h1>
         <EmptyState
           mark={<Plus className="w-6 h-6" />}
           title={t("stockEmptyTitle")}
@@ -263,7 +270,7 @@ export function BillScreen({
   return (
     <div className="space-y-4 pb-24">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-[28px] leading-[1.1] font-extrabold text-ink">{t("billTitle")}</h1>
+        <h1 className="text-[22px] leading-[1.1] font-extrabold text-ink">{t("billTitle")}</h1>
         <button
           type="button"
           onClick={listening ? stopListening : startListening}
@@ -595,7 +602,7 @@ export function BillScreen({
                 <ProductThumb product={product} size="sm" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[14px] font-semibold text-ink truncate">{product.name}</span>
-                  <span className="block text-[12px] text-ink-2 num">{formatRupeesExact(product.salesPrice)}</span>
+                  <span className="block text-[15px] font-semibold text-ink num mt-0.5">{formatRupeesExact(product.salesPrice)}</span>
                 </span>
               </button>
             ))}
