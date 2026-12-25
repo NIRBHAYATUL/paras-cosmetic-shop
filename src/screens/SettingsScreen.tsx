@@ -1,0 +1,105 @@
+import { useState } from "react";
+import { Check, Globe, Info, ShieldCheck, Trash2 } from "lucide-react";
+import type { Lang, Translate } from "../i18n";
+import { Btn, Card, Sheet } from "../components/ui";
+import { ShopLogo } from "../components/ShopLogo";
+
+interface SettingsScreenProps {
+  t: Translate;
+  lang: Lang;
+  onChangeLang: (lang: Lang) => void;
+  onClearAll: () => void;
+  onToast: (message: string) => void;
+}
+
+export function SettingsScreen({ t, lang, onChangeLang, onClearAll, onToast }: SettingsScreenProps) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const options: Array<{ id: Lang; label: string }> = [
+    { id: "hi", label: t("hindi") },
+    { id: "en", label: t("english") },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <h1 className="text-[28px] leading-[1.1] font-extrabold text-ink">{t("settingsTitle")}</h1>
+
+      <Card className="px-4 py-4">
+        <div className="flex items-center gap-2 text-berry">
+          <Globe className="w-4 h-4" />
+          <span className="text-[13px] font-semibold">{t("languageLabel")}</span>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {options.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              onClick={() => onChangeLang(option.id)}
+              className={`tap min-h-[52px] rounded-2xl border text-[15px] font-semibold flex items-center justify-center gap-2 ${
+                lang === option.id
+                  ? "bg-berry text-white border-berry"
+                  : "bg-surface text-ink border-line"
+              }`}
+            >
+              {lang === option.id ? <Check className="w-4 h-4" /> : null}
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      <Card className="px-4 py-4 space-y-3">
+        <div className="flex items-center gap-2 text-berry">
+          <Info className="w-4 h-4" />
+          <span className="text-[13px] font-semibold">{t("howTitle")}</span>
+        </div>
+        {[t("how1"), t("how2"), t("how3"), t("how4")].map((line) => (
+          <p key={line} className="text-[13px] text-ink-2 leading-relaxed">
+            {line}
+          </p>
+        ))}
+      </Card>
+
+      <Card className="px-4 py-4 space-y-3">
+        <div className="flex items-center gap-2 text-green">
+          <ShieldCheck className="w-4 h-4" />
+          <span className="text-[13px] font-semibold">{t("dataTitle")}</span>
+        </div>
+        <p className="text-[13px] text-ink-2 leading-relaxed">{t("dataBody")}</p>
+        <Btn variant="quiet" full onClick={() => setConfirmOpen(true)}>
+          <Trash2 className="w-4 h-4" />
+          {t("clearData")}
+        </Btn>
+      </Card>
+
+      <div className="flex items-center gap-3 px-2 py-2">
+        <ShopLogo size={40} />
+        <div>
+          <p className="text-[14px] font-semibold text-ink">{t("appName")}</p>
+          <p className="text-[12px] text-ink-2">{t("aboutLine")}</p>
+        </div>
+      </div>
+
+      <Sheet open={confirmOpen} onClose={() => setConfirmOpen(false)} title={t("clearTitle")}>
+        <div className="space-y-4">
+          <p className="text-[14px] text-ink-2 leading-relaxed">{t("clearBody")}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Btn variant="secondary" onClick={() => setConfirmOpen(false)}>
+              {t("keep")}
+            </Btn>
+            <Btn
+              variant="danger"
+              onClick={() => {
+                onClearAll();
+                setConfirmOpen(false);
+                onToast(t("cleared"));
+              }}
+            >
+              {t("clearYes")}
+            </Btn>
+          </div>
+        </div>
+      </Sheet>
+    </div>
+  );
+}
