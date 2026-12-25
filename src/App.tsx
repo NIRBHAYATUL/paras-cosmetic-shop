@@ -62,7 +62,13 @@ export default function App() {
   const [state, setState] = useState<ShopState>(loadState);
   const [tab, setTab] = useState<AppTab>("aaj");
   const [toast, setToast] = useState<string | null>(null);
-  const [splashStage, setSplashStage] = useState<"show" | "fading" | "done">("show");
+  const [splashStage, setSplashStage] = useState<"show" | "fading" | "done">(() => {
+    try {
+      return sessionStorage.getItem("bb_warm") ? "done" : "show";
+    } catch {
+      return "show";
+    }
+  });
 
   const t = makeT(lang ?? "hi");
 
@@ -75,6 +81,11 @@ export default function App() {
   }, [state]);
 
   useEffect(() => {
+    try {
+      sessionStorage.setItem("bb_warm", "1");
+    } catch {
+      /* ignore */
+    }
     const fade = window.setTimeout(() => setSplashStage("fading"), 2600);
     const done = window.setTimeout(() => setSplashStage("done"), 3100);
     return () => {
@@ -294,6 +305,21 @@ export default function App() {
     return customer;
   }
 
+  useEffect(() => {
+    window.history.pushState({ bb: "app" }, "");
+    const onPop = () => {
+      setTab((current) => {
+        if (current !== "aaj") {
+          window.history.pushState({ bb: "app" }, "");
+          return "aaj";
+        }
+        return current;
+      });
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
   function clearAll() {
     setState(buildEmptyShopState());
     setTab("aaj");
@@ -321,15 +347,15 @@ export default function App() {
       {splashStage !== "done" ? <Splash t={t} fading={splashStage === "fading"} /> : null}
       <Toast message={toast} />
 
-      <header className="sticky top-0 z-40 bg-canvas/85 backdrop-blur-xl border-b border-line">
-        <div className="max-w-[560px] mx-auto px-4 h-[60px] flex items-center justify-between gap-3">
+      <header className="pt-safe sticky top-0 z-40 bg-canvas/85 backdrop-blur-xl border-b border-line">
+        <div className="max-w-[560px] mx-auto px-4 h-[64px] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <ShopLogo size={40} />
+            <ShopLogo size={48} />
             <div className="min-w-0">
               <p className="brand-font text-[16px] font-bold text-ink leading-tight truncate">
                 {t("appName")}
               </p>
-              <p className="eyebrow leading-tight truncate mt-0.5">{t("tagline")}</p>
+              <p className="text-[11px] font-medium text-ink-2 leading-tight truncate mt-0.5">{t("tagline")}</p>
             </div>
           </div>
           <button
@@ -345,7 +371,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-[560px] mx-auto px-4 pt-5 pb-28">
+      <main className="flex-1 w-full max-w-[560px] mx-auto px-4 pt-4 pb-36">
         <div key={tab} className="anim-fade">
           {tab === "aaj" ? (
             <AajScreen

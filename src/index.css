@@ -7,10 +7,13 @@
   --color-ink: #1b1214;
   --color-ink-2: #6e5f63;
   --color-line: #f2e3df;
-  --color-berry: #b7164b;
-  --color-berry-dark: #8e0f3a;
+  --color-berry: #a51245;
+  --color-berry-mid: #b7164b;
+  --color-berry-deep: #7d0d33;
+  --color-berry-dark: #7d0d33;
   --color-berry-soft: #fce9ef;
-  --color-gold: #b8862f;
+  --color-gold: #9a6f22;
+  --color-gold-line: #b8862f;
   --color-gold-soft: #fbf2df;
   --color-green: #1c6b57;
   --color-green-soft: #e9f3ee;
@@ -42,10 +45,10 @@
   body {
     background-image: radial-gradient(
         1100px 460px at 50% -280px,
-        rgba(183, 22, 75, 0.07) 0%,
+        rgba(183, 22, 75, 0.045) 0%,
         rgba(183, 22, 75, 0) 70%
       ),
-      radial-gradient(700px 320px at 100% 0%, rgba(184, 134, 47, 0.05) 0%, rgba(184, 134, 47, 0) 65%);
+      radial-gradient(700px 320px at 100% 0%, rgba(184, 134, 47, 0.03) 0%, rgba(184, 134, 47, 0) 65%);
     background-repeat: no-repeat;
   }
 
@@ -84,6 +87,7 @@
   background-color: var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(27, 18, 20, 0.03);
 }
 
 .brand-font {
@@ -196,6 +200,10 @@
   scrollbar-width: none;
 }
 
+.pt-safe {
+  padding-top: max(0px, env(safe-area-inset-top));
+}
+
 .pb-safe {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
@@ -205,4 +213,16 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
