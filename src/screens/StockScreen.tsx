@@ -8,6 +8,7 @@ import { processProductPhoto } from "../utils/packshot";
 import { detectProduct } from "../utils/packshotAi";
 import { ProductThumb } from "../components/ProductThumb";
 import { CameraSheet } from "../components/CameraSheet";
+import { captureNativePhoto, dataUrlToFile, hasNativeCamera } from "../utils/nativeCamera";
 import { Btn, Card, Chip, EmptyState, Field, inputClass, Sheet, Stepper } from "../components/ui";
 import {
   compressImageFile,
@@ -35,6 +36,7 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
   const [mode, setMode] = useState<"stock" | "price">("stock");
   const [photoIssue, setPhotoIssue] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [rawPreview, setRawPreview] = useState<string | null>(null);
   const [priceCat, setPriceCat] = useState<string>("all");
   const [search, setSearch] = useState("");
@@ -75,6 +77,7 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
   async function pickPhoto(file: File | undefined) {
     if (!file) return;
     setPhotoIssue(false);
+    setPhotoError(null);
     setRawPreview(URL.createObjectURL(file));
     try {
       const detection = await detectProduct(file);
@@ -340,7 +343,26 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
             <div className="flex flex-col gap-2 flex-1">
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
+                  if (hasNativeCamera()) {
+                    const shot = await captureNativePhoto();
+                    if (shot.dataUrl) {
+                      const file = await dataUrlToFile(shot.dataUrl);
+                      if (file) {
+                        await pickPhoto(file);
+                        return;
+                      }
+                    }
+                    if (shot.unavailable) {
+                      if (navigator.mediaDevices && "getUserMedia" in navigator.mediaDevices) setCameraOpen(true);
+                      else cameraRef.current?.click();
+                      return;
+                    }
+                    setPhotoIssue(true);
+                    setPhotoError(t("cameraUnavailable"));
+                    setRawPreview(null);
+                    return;
+                  }
                   if (navigator.mediaDevices && "getUserMedia" in navigator.mediaDevices) setCameraOpen(true);
                   else cameraRef.current?.click();
                 }}
@@ -374,8 +396,8 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
               className="hidden"
             />
           </div>
-          <p className={`text-[12px] font-medium leading-snug ${photoIssue ? "text-danger" : "text-ink-2"}`}>
-            {photoIssue ? t("photoRetry") : t("photoGuide")}
+          <p className={`text-[12px] font-medium leading-snug ${photoIssue || photoError ? "text-danger" : "text-ink-2"}`}>
+            {photoError ?? (photoIssue ? t("photoRetry") : t("photoGuide"))}
           </p>
 
           <Field label={t("itemName")}>

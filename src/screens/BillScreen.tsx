@@ -6,6 +6,7 @@ import { CATEGORY_KEYS, UNIT_KEYS } from "../i18n";
 import { CATEGORY_LIST } from "../data/categories";
 import { ProductThumb } from "../components/ProductThumb";
 import { CameraSheet } from "../components/CameraSheet";
+import { captureNativePhoto, dataUrlToFile, hasNativeCamera } from "../utils/nativeCamera";
 import { Btn, Card, Chip, EmptyState, Field, inputClass, Sheet, Stepper } from "../components/ui";
 import { formatQty, formatRupees, formatRupeesExact, makeId } from "../utils/format";
 import { parseVoiceOrder } from "../utils/voiceMatch";
@@ -233,6 +234,19 @@ export function BillScreen({
 
   const savingRef = useRef(false);
 
+  async function handlePhotoFile(file: File) {
+    const detection = await detectProduct(file);
+    const result = await processProductPhoto(file, detection?.box);
+    if (result.quality.ok) {
+      setPhoto(result.dataUrl);
+      setVoiceNote(t("photoNote"));
+      searchRef.current?.focus();
+    } else {
+      setPhoto(null);
+      setVoiceNote(t("photoRetry"));
+    }
+  }
+
   function submitBill() {
     if (savingRef.current) return;
     savingRef.current = true;
@@ -302,7 +316,25 @@ export function BillScreen({
       <div className="grid grid-cols-3 gap-2">
         <button
           type="button"
-          onClick={() => {
+          onClick={async () => {
+            if (hasNativeCamera()) {
+              const shot = await captureNativePhoto();
+              if (shot.dataUrl) {
+                const file = await dataUrlToFile(shot.dataUrl);
+                if (file) {
+                  await handlePhotoFile(file);
+                  return;
+                }
+              }
+              if (shot.unavailable) {
+                if (navigator.mediaDevices && "getUserMedia" in navigator.mediaDevices) setCameraOpen(true);
+                else fileRef.current?.click();
+                return;
+              }
+              setPhoto(null);
+              setVoiceNote(t("photoRetry"));
+              return;
+            }
             if (navigator.mediaDevices && "getUserMedia" in navigator.mediaDevices) setCameraOpen(true);
             else fileRef.current?.click();
           }}
@@ -340,16 +372,7 @@ export function BillScreen({
         onChange={async (event) => {
           const file = event.target.files?.[0];
           if (!file) return;
-          const detection = await detectProduct(file);
-          const result = await processProductPhoto(file, detection?.box);
-          if (result.quality.ok) {
-            setPhoto(result.dataUrl);
-            setVoiceNote(t("photoNote"));
-            searchRef.current?.focus();
-          } else {
-            setPhoto(null);
-            setVoiceNote(t("photoRetry"));
-          }
+          await handlePhotoFile(file);
           event.target.value = "";
         }}
       />
