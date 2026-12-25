@@ -9,6 +9,7 @@ import { Btn, Card, Chip, EmptyState, Field, inputClass, Sheet, Stepper } from "
 import { formatQty, formatRupees, formatRupeesExact, makeId } from "../utils/format";
 import { parseVoiceOrder } from "../utils/voiceMatch";
 import { processProductPhoto } from "../utils/packshot";
+import { detectProduct } from "../utils/packshotAi";
 
 function downscalePhoto(file: File, max: number): Promise<string> {
   return new Promise((resolve) => {
@@ -334,11 +335,15 @@ export function BillScreen({
         onChange={async (event) => {
           const file = event.target.files?.[0];
           if (!file) return;
-          const dataUrl = await processProductPhoto(file);
-          if (dataUrl) {
-            setPhoto(dataUrl);
+          const detection = await detectProduct(file);
+          const result = await processProductPhoto(file, detection?.box);
+          if (result.quality.ok) {
+            setPhoto(result.dataUrl);
             setVoiceNote(t("photoNote"));
             searchRef.current?.focus();
+          } else {
+            setPhoto(null);
+            setVoiceNote(t("photoRetry"));
           }
           event.target.value = "";
         }}

@@ -5,6 +5,7 @@ import type { Translate } from "../i18n";
 import { CATEGORY_KEYS, UNIT_KEYS } from "../i18n";
 import { CATEGORY_LIST } from "../data/categories";
 import { processProductPhoto } from "../utils/packshot";
+import { detectProduct } from "../utils/packshotAi";
 import { ProductThumb } from "../components/ProductThumb";
 import { Btn, Card, Chip, EmptyState, Field, inputClass, Sheet, Stepper } from "../components/ui";
 import {
@@ -31,6 +32,8 @@ const UNITS = ["pack", "pcs", "kg", "bottle", "box", "tube"];
 export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: StockScreenProps) {
   const [filter, setFilter] = useState<Filter>("all");
   const [mode, setMode] = useState<"stock" | "price">("stock");
+  const [photoIssue, setPhotoIssue] = useState(false);
+  const [rawPreview, setRawPreview] = useState<string | null>(null);
   const [priceCat, setPriceCat] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [addOpen, setAddOpen] = useState(false);
@@ -69,11 +72,21 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
 
   async function pickPhoto(file: File | undefined) {
     if (!file) return;
+    setPhotoIssue(false);
+    setRawPreview(URL.createObjectURL(file));
     try {
-      const processed = await processProductPhoto(file);
-      setPhoto(processed);
+      const detection = await detectProduct(file);
+      const result = await processProductPhoto(file, detection?.box);
+      if (result.quality.ok) {
+        setPhoto(result.dataUrl);
+        setPhotoIssue(false);
+      } else {
+        setPhoto(undefined);
+        setPhotoIssue(true);
+      }
     } catch {
       setPhoto(undefined);
+      setPhotoIssue(true);
     }
   }
 
@@ -303,11 +316,15 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
       <Sheet open={addOpen} onClose={() => setAddOpen(false)} title={t("addItem")}>
         <div className="space-y-3">
           <div className="flex items-center gap-3">
-            <div className="w-[88px] h-[88px] rounded-2xl bg-white border border-line overflow-hidden flex items-center justify-center shrink-0">
+            <div className="relative w-[88px] h-[88px] rounded-2xl bg-white border border-line overflow-hidden flex items-center justify-center shrink-0">
               {photo ? (
                 <img src={photo} alt="" className="w-full h-full object-contain" />
+              ) : rawPreview ? (
+                <img src={rawPreview} alt="" className="w-full h-full object-cover opacity-45" />
               ) : (
-                <ImagePlus className="w-6 h-6 text-ink-2" />
+                <div className="w-[64px] h-[64px] rounded-lg border-2 border-dashed border-line flex items-center justify-center">
+                  <ImagePlus className="w-5 h-5 text-ink-2" />
+                </div>
               )}
             </div>
             <div className="flex flex-col gap-2 flex-1">
@@ -344,6 +361,9 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
               className="hidden"
             />
           </div>
+          <p className={`text-[12px] font-medium leading-snug ${photoIssue ? "text-danger" : "text-ink-2"}`}>
+            {photoIssue ? t("photoRetry") : t("photoGuide")}
+          </p>
 
           <Field label={t("itemName")}>
             <input value={name} onChange={(event) => setName(event.target.value)} className={inputClass} />
