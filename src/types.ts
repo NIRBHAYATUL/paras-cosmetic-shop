@@ -28,6 +28,7 @@ export interface Product {
   lowThreshold: number;
   expiryDate?: string; // YYYY-MM-DD
   photoUrl?: string; // custom uploaded camera/gallery photo (data URL)
+  size?: string; // pack size, e.g. "100 ml" / "50 g" / "1 pc"
   isDemoPhoto?: boolean;
   fastMoving?: boolean;
   allowHalf?: boolean;
