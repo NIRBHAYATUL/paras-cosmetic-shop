@@ -5,6 +5,7 @@ import type { Lang, Translate } from "../i18n";
 import { CATEGORY_KEYS, UNIT_KEYS } from "../i18n";
 import { CATEGORY_LIST } from "../data/categories";
 import { ProductThumb } from "../components/ProductThumb";
+import { CameraSheet } from "../components/CameraSheet";
 import { Btn, Card, Chip, EmptyState, Field, inputClass, Sheet, Stepper } from "../components/ui";
 import { formatQty, formatRupees, formatRupeesExact, makeId } from "../utils/format";
 import { parseVoiceOrder } from "../utils/voiceMatch";
@@ -69,6 +70,7 @@ export function BillScreen({
   const [lines, setLines] = useState<BillLine[]>([]);
   const [search, setSearch] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const [category, setCategory] = useState<"all" | CategoryId>("all");
@@ -300,7 +302,10 @@ export function BillScreen({
       <div className="grid grid-cols-3 gap-2">
         <button
           type="button"
-          onClick={() => fileRef.current?.click()}
+          onClick={() => {
+            if (navigator.mediaDevices && "getUserMedia" in navigator.mediaDevices) setCameraOpen(true);
+            else fileRef.current?.click();
+          }}
           className="tap min-h-[64px] rounded-2xl bg-surface border border-line flex flex-col items-center justify-center gap-1 text-[13px] font-semibold text-ink"
         >
           <Camera className="w-[19px] h-[19px] text-berry" strokeWidth={2} />
@@ -631,6 +636,24 @@ export function BillScreen({
           </div>
         )}
       </Sheet>
+
+      <CameraSheet
+        open={cameraOpen}
+        t={t}
+        onClose={() => setCameraOpen(false)}
+        onFallback={() => fileRef.current?.click()}
+        onCapture={async (file) => {
+          const detection = await detectProduct(file);
+          const result = await processProductPhoto(file, detection?.box);
+          if (result.quality.ok) {
+            setPhoto(result.dataUrl);
+            setVoiceNote(t("photoNote"));
+          } else {
+            setPhoto(null);
+            setVoiceNote(t("photoRetry"));
+          }
+        }}
+      />
 
       <Sheet open={newCustomerOpen} onClose={() => setNewCustomerOpen(false)} title={t("newCustomerTitle")}>
         <div className="space-y-3">

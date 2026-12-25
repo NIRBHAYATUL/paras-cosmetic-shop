@@ -7,6 +7,7 @@ import { CATEGORY_LIST } from "../data/categories";
 import { processProductPhoto } from "../utils/packshot";
 import { detectProduct } from "../utils/packshotAi";
 import { ProductThumb } from "../components/ProductThumb";
+import { CameraSheet } from "../components/CameraSheet";
 import { Btn, Card, Chip, EmptyState, Field, inputClass, Sheet, Stepper } from "../components/ui";
 import {
   compressImageFile,
@@ -33,6 +34,7 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
   const [filter, setFilter] = useState<Filter>("all");
   const [mode, setMode] = useState<"stock" | "price">("stock");
   const [photoIssue, setPhotoIssue] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [rawPreview, setRawPreview] = useState<string | null>(null);
   const [priceCat, setPriceCat] = useState<string>("all");
   const [search, setSearch] = useState("");
@@ -313,6 +315,14 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
         </>
       )}
 
+      <CameraSheet
+        open={cameraOpen}
+        t={t}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(file) => pickPhoto(file)}
+        onFallback={() => galleryRef.current?.click()}
+      />
+
       <Sheet open={addOpen} onClose={() => setAddOpen(false)} title={t("addItem")}>
         <div className="space-y-3">
           <div className="flex items-center gap-3">
@@ -330,7 +340,10 @@ export function StockScreen({ t, products, onAddProduct, onRestock, onToast }: S
             <div className="flex flex-col gap-2 flex-1">
               <button
                 type="button"
-                onClick={() => cameraRef.current?.click()}
+                onClick={() => {
+                  if (navigator.mediaDevices && "getUserMedia" in navigator.mediaDevices) setCameraOpen(true);
+                  else cameraRef.current?.click();
+                }}
                 className="tap min-h-[44px] rounded-full bg-surface-2 text-[13px] font-semibold text-ink flex items-center justify-center gap-2"
               >
                 <Camera className="w-4 h-4" />
