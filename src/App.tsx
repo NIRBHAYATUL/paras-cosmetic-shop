@@ -1,103 +1,104 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
 import { useEffect, useState } from "react";
 import {
   BookOpenText,
   ClipboardCheck,
-  HelpCircle,
   Home,
   Package,
   ReceiptText,
-  WifiOff,
+  Settings,
 } from "lucide-react";
-import type {
-  Bill,
-  BillLine,
-  Customer,
-  PaymentMode,
-  Product,
-  ShopState,
-  TabId,
-} from "./types";
-import { buildDemoShopState } from "./data/demoSeed";
+import type { Bill, BillLine, Customer, PaymentMode, Product, ShopState } from "./types";
+import type { Lang } from "./i18n";
+import { makeT } from "./i18n";
+import { buildEmptyShopState } from "./data/initialState";
 import { ShopLogo } from "./components/ShopLogo";
-import { AajScreen } from "./components/AajScreen";
-import { BillScreen } from "./components/BillScreen";
-import { GintiScreen } from "./components/GintiScreen";
-import { UdhaarScreen } from "./components/UdhaarScreen";
-import { StockScreen } from "./components/StockScreen";
-import { KaiseChalegaScreen } from "./components/KaiseChalegaScreen";
+import { LanguageGate } from "./components/LanguageGate";
+import { Toast } from "./components/ui";
+import { AajScreen } from "./screens/AajScreen";
+import { BillScreen } from "./screens/BillScreen";
+import { StockScreen } from "./screens/StockScreen";
+import { UdhaarScreen } from "./screens/UdhaarScreen";
+import { GintiScreen } from "./screens/GintiScreen";
+import { SettingsScreen } from "./screens/SettingsScreen";
 import { getBilledQtyMap, makeId, todayKey } from "./utils/format";
 
-const STORAGE_KEY = "dukaan_app_demo_v1";
+type AppTab = "aaj" | "bill" | "ginti" | "udhaar" | "stock" | "settings";
 
-function loadInitialState(): ShopState {
+const DATA_KEY = "paras_cosmetic_v1";
+const LANG_KEY = "paras_cosmetic_lang";
+
+function loadLang(): Lang | null {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(LANG_KEY);
+    if (raw === "hi" || raw === "en") return raw;
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function loadState(): ShopState {
+  try {
+    const raw = window.localStorage.getItem(DATA_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as ShopState;
-      if (Array.isArray(parsed.products) && parsed.products.length > 0) {
-        return parsed;
+      if (parsed && Array.isArray(parsed.products) && Array.isArray(parsed.bills)) {
+        return {
+          ...buildEmptyShopState(),
+          ...parsed,
+          draftGinti: parsed.draftGinti ?? {},
+        };
       }
     }
   } catch {
-    // ignore corrupted storage
+    // kharab data — khaali se shuru
   }
-  return buildDemoShopState();
+  return buildEmptyShopState();
 }
 
-const CORE_TABS: Array<{ id: TabId; label: string; icon: typeof Home }> = [
-  { id: "aaj", label: "Aaj", icon: Home },
-  { id: "bill", label: "Bill", icon: ReceiptText },
-  { id: "ginti", label: "Ginti", icon: ClipboardCheck },
-  { id: "udhaar", label: "Udhaar", icon: BookOpenText },
-  { id: "stock", label: "Stock", icon: Package },
-];
-
 export default function App() {
-  const [state, setState] = useState<ShopState>(loadInitialState);
-  const [activeTab, setActiveTab] = useState<TabId>("aaj");
-  const [isOnline, setIsOnline] = useState<boolean>(() =>
-    typeof navigator !== "undefined" ? navigator.onLine : true
-  );
+  const [lang, setLang] = useState<Lang | null>(loadLang);
+  const [state, setState] = useState<ShopState>(loadState);
+  const [tab, setTab] = useState<AppTab>("aaj");
+  const [toast, setToast] = useState<string | null>(null);
 
-  // Persist to localStorage (demo stays on one phone)
+  const t = makeT(lang ?? "hi");
+
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(DATA_KEY, JSON.stringify(state));
     } catch {
-      // handle storage quota gracefully on low-end phones
+      // storage full — chalta rahe
     }
   }, [state]);
 
-  // Listen to browser network changes for offline tolerance
   useEffect(() => {
-    const goOnline = () => setIsOnline(true);
-    const goOffline = () => setIsOnline(false);
-    window.addEventListener("online", goOnline);
-    window.addEventListener("offline", goOffline);
-    return () => {
-      window.removeEventListener("online", goOnline);
-      window.removeEventListener("offline", goOffline);
-    };
-  }, []);
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), 2600);
+    return () => window.clearTimeout(id);
+  }, [toast]);
 
-  function handleSaveBill(payload: {
+  function chooseLang(next: Lang) {
+    setLang(next);
+    try {
+      window.localStorage.setItem(LANG_KEY, next);
+    } catch {
+      // ignore
+    }
+  }
+
+  function saveBill(payload: {
     lines: BillLine[];
     paymentMode: PaymentMode;
     customerId?: string;
     customerName?: string;
   }): Bill {
     const totalSales =
-      Math.round(payload.lines.reduce((s, l) => s + l.salesPrice * l.quantity, 0) * 100) / 100;
+      Math.round(payload.lines.reduce((sum, line) => sum + line.salesPrice * line.quantity, 0) * 100) / 100;
     const totalCost =
-      Math.round(payload.lines.reduce((s, l) => s + l.purchasePrice * l.quantity, 0) * 100) / 100;
-    const totalProfit = Math.round((totalSales - totalCost) * 100) / 100;
+      Math.round(payload.lines.reduce((sum, line) => sum + line.purchasePrice * line.quantity, 0) * 100) / 100;
 
-    const newBill: Bill = {
+    const bill: Bill = {
       id: makeId("bill"),
       billNo: state.nextBillNo,
       createdAt: new Date().toISOString(),
@@ -107,10 +108,9 @@ export default function App() {
       lines: payload.lines,
       totalSales,
       totalCost,
-      totalProfit,
+      totalProfit: Math.round((totalSales - totalCost) * 100) / 100,
     };
 
-    // Build quantity deduction map
     const deducted: Record<string, number> = {};
     for (const line of payload.lines) {
       deducted[line.productId] = (deducted[line.productId] ?? 0) + line.quantity;
@@ -119,134 +119,115 @@ export default function App() {
     setState((prev) => ({
       ...prev,
       nextBillNo: prev.nextBillNo + 1,
-      bills: [newBill, ...prev.bills],
-      products: prev.products.map((p) => {
-        const sub = deducted[p.id];
-        if (!sub) return p;
-        return {
-          ...p,
-          stock: Math.max(0, Math.round((p.stock - sub) * 100) / 100),
-        };
+      bills: [bill, ...prev.bills],
+      products: prev.products.map((product) => {
+        const used = deducted[product.id];
+        if (!used) return product;
+        return { ...product, stock: Math.max(0, Math.round((product.stock - used) * 100) / 100) };
       }),
       customers:
         payload.paymentMode === "Udhaar" && payload.customerId
-          ? prev.customers.map((c) => {
-              if (c.id !== payload.customerId) return c;
+          ? prev.customers.map((customer) => {
+              if (customer.id !== payload.customerId) return customer;
               return {
-                ...c,
-                balance: Math.round((c.balance + totalSales) * 100) / 100,
+                ...customer,
+                balance: Math.round((customer.balance + totalSales) * 100) / 100,
                 entries: [
                   {
                     id: makeId("kh"),
-                    date: newBill.createdAt,
+                    date: bill.createdAt,
                     type: "udhaar",
                     amount: totalSales,
-                    note: `Bill #${newBill.billNo} (${payload.lines.length} item)`,
-                    billNo: newBill.billNo,
+                    note: `#${bill.billNo}`,
+                    billNo: bill.billNo,
                   },
-                  ...c.entries,
+                  ...customer.entries,
                 ],
               };
             })
           : prev.customers,
     }));
 
-    return newBill;
+    return bill;
   }
 
-  function handleQuickRestock(productId: string, qty: number) {
-    setState((prev) => ({
-      ...prev,
-      products: prev.products.map((p) =>
-        p.id === productId
-          ? {
-              ...p,
-              stock: Math.round((p.stock + qty) * 100) / 100,
-              receivedToday: Math.round((p.receivedToday + qty) * 100) / 100,
-            }
-          : p
-      ),
-    }));
-  }
-
-  function handleAddProduct(item: Omit<Product, "id" | "openingStock" | "receivedToday">) {
-    const newProduct: Product = {
+  function addProduct(item: Omit<Product, "id" | "openingStock" | "receivedToday">) {
+    const product: Product = {
       ...item,
       id: makeId("p"),
       openingStock: item.stock,
       receivedToday: 0,
     };
+    setState((prev) => ({ ...prev, products: [product, ...prev.products] }));
+  }
+
+  function restock(productId: string, qty: number) {
     setState((prev) => ({
       ...prev,
-      products: [newProduct, ...prev.products],
+      products: prev.products.map((product) =>
+        product.id === productId
+          ? {
+              ...product,
+              stock: Math.round((product.stock + qty) * 100) / 100,
+              receivedToday: Math.round((product.receivedToday + qty) * 100) / 100,
+            }
+          : product
+      ),
     }));
   }
 
-  function handleUpdateDraftGinti(productId: string, counted: number) {
+  function updateDraft(productId: string, counted: number) {
     setState((prev) => ({
       ...prev,
-      draftGinti: {
-        ...prev.draftGinti,
-        [productId]: Math.max(0, Math.round(counted * 100) / 100),
-      },
+      draftGinti: { ...prev.draftGinti, [productId]: Math.max(0, Math.round(counted * 100) / 100) },
     }));
   }
 
-  function handleSaveGinti() {
+  function saveGinti() {
     const billedMap = getBilledQtyMap(state.bills);
-    const entriesToRecord = Object.entries(state.draftGinti);
     let extraUnits = 0;
     let extraSales = 0;
     let extraProfit = 0;
 
-    const recordItems = entriesToRecord
+    const items = Object.entries(state.draftGinti)
       .map(([productId, counted]) => {
-        const p = state.products.find((it) => it.id === productId);
-        if (!p) return null;
-        const billedToday = billedMap[p.id] ?? 0;
-        const soldTotal = Math.round((p.openingStock + p.receivedToday - counted) * 100) / 100;
+        const product = state.products.find((item) => item.id === productId);
+        if (!product) return null;
+        const billedToday = billedMap[product.id] ?? 0;
+        const soldTotal = Math.round((product.openingStock + product.receivedToday - counted) * 100) / 100;
         const extraSold = Math.round((soldTotal - billedToday) * 100) / 100;
-        const itemExtraProfit =
-          extraSold > 0 ? Math.round(extraSold * (p.salesPrice - p.purchasePrice) * 100) / 100 : 0;
-
         if (extraSold > 0) {
           extraUnits += extraSold;
-          extraSales += extraSold * p.salesPrice;
-          extraProfit += itemExtraProfit;
+          extraSales += extraSold * product.salesPrice;
+          extraProfit += extraSold * (product.salesPrice - product.purchasePrice);
         }
-
         return {
-          productId: p.id,
-          name: p.name,
-          opening: p.openingStock,
-          received: p.receivedToday,
+          productId: product.id,
+          name: product.name,
+          opening: product.openingStock,
+          received: product.receivedToday,
           counted,
           soldTotal,
           billedToday,
           extraSold,
-          extraProfit: itemExtraProfit,
+          extraProfit: extraSold > 0 ? extraSold * (product.salesPrice - product.purchasePrice) : 0,
         };
       })
-      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+      .filter((row): row is NonNullable<typeof row> => Boolean(row));
 
     setState((prev) => ({
       ...prev,
-      products: prev.products.map((p) => {
-        if (!Object.prototype.hasOwnProperty.call(prev.draftGinti, p.id)) return p;
-        const counted = prev.draftGinti[p.id];
-        return {
-          ...p,
-          stock: counted,
-          openingStock: counted,
-          receivedToday: 0,
-        };
+      products: prev.products.map((product) => {
+        if (!Object.prototype.hasOwnProperty.call(prev.draftGinti, product.id)) return product;
+        const counted = prev.draftGinti[product.id];
+        return { ...product, stock: counted, openingStock: counted, receivedToday: 0 };
       }),
       draftGinti: {},
       gintiHistory: [
         {
           date: todayKey(),
           savedAt: new Date().toISOString(),
-          items: recordItems,
+          items,
           totalExtraUnits: Math.round(extraUnits * 100) / 100,
           totalExtraSales: Math.round(extraSales),
           totalExtraProfit: Math.round(extraProfit),
@@ -259,40 +240,38 @@ export default function App() {
       extraUnits: Math.round(extraUnits * 100) / 100,
       extraSales: Math.round(extraSales),
       extraProfit: Math.round(extraProfit),
-      updatedCount: recordItems.length,
+      updatedCount: items.length,
     };
   }
 
-  function handleRecordPayment(customerId: string, amount: number, mode: "Cash" | "UPI") {
-    const cleanAmount = Math.round(Math.max(0, amount) * 100) / 100;
-    if (cleanAmount <= 0) return;
-
+  function recordPayment(customerId: string, amount: number, mode: "Cash" | "UPI") {
+    const clean = Math.round(Math.max(0, amount) * 100) / 100;
+    if (clean <= 0) return;
     setState((prev) => ({
       ...prev,
-      customers: prev.customers.map((c) => {
-        if (c.id !== customerId) return c;
-        const nextBalance = Math.max(0, Math.round((c.balance - cleanAmount) * 100) / 100);
+      customers: prev.customers.map((customer) => {
+        if (customer.id !== customerId) return customer;
         return {
-          ...c,
-          balance: nextBalance,
+          ...customer,
+          balance: Math.max(0, Math.round((customer.balance - clean) * 100) / 100),
           entries: [
             {
               id: makeId("kh"),
               date: new Date().toISOString(),
               type: "jama",
-              amount: cleanAmount,
+              amount: clean,
               mode,
-              note: mode === "UPI" ? "UPI jama kiya" : "Cash jama kiya",
+              note: mode === "UPI" ? "UPI" : "Cash",
             },
-            ...c.entries,
+            ...customer.entries,
           ],
         };
       }),
     }));
   }
 
-  function handleAddCustomer(name: string, phone: string, village: string): Customer {
-    const newCust: Customer = {
+  function addCustomer(name: string, phone: string, village: string): Customer {
+    const customer: Customer = {
       id: makeId("c"),
       name,
       phone,
@@ -300,166 +279,147 @@ export default function App() {
       balance: 0,
       entries: [],
     };
-    setState((prev) => ({
-      ...prev,
-      customers: [newCust, ...prev.customers],
-    }));
-    return newCust;
+    setState((prev) => ({ ...prev, customers: [customer, ...prev.customers] }));
+    return customer;
   }
 
-  function handleResetDemo() {
-    const fresh = buildDemoShopState();
-    setState(fresh);
-    setActiveTab("aaj");
+  function clearAll() {
+    setState(buildEmptyShopState());
+    setTab("aaj");
   }
+
+  if (!lang) {
+    return <LanguageGate t={t} onChoose={chooseLang} />;
+  }
+
+  const tabs: Array<{ id: AppTab; label: string; icon: typeof Home }> = [
+    { id: "aaj", label: t("navToday"), icon: Home },
+    { id: "bill", label: t("navBill"), icon: ReceiptText },
+    { id: "ginti", label: t("navCount"), icon: ClipboardCheck },
+    { id: "udhaar", label: t("navCredit"), icon: BookOpenText },
+    { id: "stock", label: t("navStock"), icon: Package },
+  ];
 
   return (
-    <div className="min-h-screen bg-[#faf6ee] text-[#1c2420] flex flex-col">
-      {/* Top sticky header (brand + desktop pill tabs + Kaise chalega pill) */}
-      <header className="sticky top-0 z-40 bg-[#faf6ee]/95 backdrop-blur-md border-b border-[#e8e0cf]">
-        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4">
-          {/* Zone 1: Logo + Brand wordmark */}
+    <div className="min-h-screen bg-canvas flex flex-col">
+      <Toast message={toast} />
+
+      <header className="sticky top-0 z-40 bg-canvas/85 backdrop-blur-xl border-b border-line">
+        <div className="max-w-[560px] mx-auto px-4 h-[60px] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <ShopLogo size={32} />
+            <div className="min-w-0">
+              <p className="text-[15.5px] font-extrabold text-ink leading-tight truncate tracking-[-0.02em]">
+                {t("appName")}
+              </p>
+              <p className="eyebrow leading-tight truncate mt-0.5">{t("tagline")}</p>
+            </div>
+          </div>
           <button
             type="button"
-            onClick={() => setActiveTab("aaj")}
-            className="flex items-center gap-2.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f6f5c] rounded-xl"
-          >
-            <ShopLogo size={40} className="w-10 h-10 sm:w-12 sm:h-12 shrink-0" />
-            <span className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#1f6f5c] whitespace-nowrap">
-              Dukaan app
-            </span>
-          </button>
-
-          {/* Zone 2: Desktop pill navigation tabs */}
-          <nav
-            aria-label="Main navigation"
-            className="hidden lg:flex items-center gap-1 p-1 rounded-full bg-[#efe8d8]"
-          >
-            {CORE_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`min-h-[40px] px-4 rounded-full text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors ${
-                    active
-                      ? "bg-[#1f6f5c] text-white shadow-sm"
-                      : "text-[#3f4a44] hover:text-[#1f6f5c]"
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Zone 3: Kaise chalega tab button */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("kaise")}
-            className={`min-h-[44px] px-3.5 sm:px-4 rounded-full text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
-              activeTab === "kaise"
-                ? "bg-[#d97706] text-white"
-                : "bg-white text-[#1c2420] border border-[#e5decb] hover:bg-[#fef3c7]"
+            onClick={() => setTab("settings")}
+            aria-label={t("settingsTitle")}
+            className={`tap w-10 h-10 rounded-full flex items-center justify-center border ${
+              tab === "settings" ? "bg-berry text-white border-berry" : "bg-surface text-ink-2 border-line"
             }`}
           >
-            <HelpCircle className="w-4 h-4 shrink-0" />
-            <span className="hidden sm:inline">Kaise chalega</span>
-            <span className="sm:hidden">Kaise?</span>
+            <Settings className="w-[18px] h-[18px]" />
           </button>
         </div>
       </header>
 
-      {/* Subtle offline alert banner */}
-      {!isOnline && (
-        <div className="bg-[#fef3c7] text-[#92400e] px-4 py-2 text-xs font-semibold flex items-center justify-center gap-2 border-b border-[#fcd34d]">
-          <WifiOff className="w-4 h-4 shrink-0" />
-          <span>Net band hai — manual bill, udhaar, ginti, stock chalta rahega.</span>
+      <main className="flex-1 w-full max-w-[560px] mx-auto px-4 pt-5 pb-28">
+        <div key={tab} className="anim-fade">
+          {tab === "aaj" ? (
+            <AajScreen
+              t={t}
+              lang={lang}
+              bills={state.bills}
+              products={state.products}
+              customers={state.customers}
+              onNavigate={(next) => setTab(next)}
+            />
+          ) : null}
+          {tab === "bill" ? (
+            <BillScreen
+              t={t}
+              lang={lang}
+              products={state.products}
+              customers={state.customers}
+              isOnline={typeof navigator !== "undefined" ? navigator.onLine : true}
+              onSaveBill={saveBill}
+              onAddCustomer={addCustomer}
+              onGoToStock={() => setTab("stock")}
+              onSaved={(bill) => setToast(t("billSaved", { n: bill.billNo }))}
+            />
+          ) : null}
+          {tab === "ginti" ? (
+            <GintiScreen
+              t={t}
+              products={state.products}
+              bills={state.bills}
+              draft={state.draftGinti}
+              onDraftChange={updateDraft}
+              onSave={saveGinti}
+              onToast={setToast}
+            />
+          ) : null}
+          {tab === "udhaar" ? (
+            <UdhaarScreen
+              t={t}
+              customers={state.customers}
+              onAddCustomer={addCustomer}
+              onRecordPayment={recordPayment}
+              onToast={setToast}
+            />
+          ) : null}
+          {tab === "stock" ? (
+            <StockScreen
+              t={t}
+              products={state.products}
+              onAddProduct={addProduct}
+              onRestock={restock}
+              onToast={setToast}
+            />
+          ) : null}
+          {tab === "settings" ? (
+            <SettingsScreen
+              t={t}
+              lang={lang}
+              onChangeLang={chooseLang}
+              onClearAll={clearAll}
+              onToast={setToast}
+            />
+          ) : null}
         </div>
-      )}
-
-      {/* Main scrollable content */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-6 pt-4 pb-28 lg:pb-10">
-        {activeTab === "aaj" && (
-          <AajScreen
-            shopName={state.shopName}
-            bills={state.bills}
-            products={state.products}
-            customers={state.customers}
-            onNavigate={setActiveTab}
-          />
-        )}
-        {activeTab === "bill" && (
-          <BillScreen
-            products={state.products}
-            customers={state.customers}
-            isOnline={isOnline}
-            onSaveBill={handleSaveBill}
-            onAddStockFromCamera={handleQuickRestock}
-            onQuickAddCustomer={handleAddCustomer}
-          />
-        )}
-        {activeTab === "ginti" && (
-          <GintiScreen
-            products={state.products}
-            bills={state.bills}
-            draftGinti={state.draftGinti}
-            onUpdateDraft={handleUpdateDraftGinti}
-            onSaveGinti={handleSaveGinti}
-          />
-        )}
-        {activeTab === "udhaar" && (
-          <UdhaarScreen
-            shopName={state.shopName}
-            customers={state.customers}
-            onRecordPayment={handleRecordPayment}
-            onAddCustomer={handleAddCustomer}
-          />
-        )}
-        {activeTab === "stock" && (
-          <StockScreen
-            products={state.products}
-            onQuickRestock={handleQuickRestock}
-            onAddProduct={handleAddProduct}
-          />
-        )}
-        {activeTab === "kaise" && (
-          <KaiseChalegaScreen onResetDemo={handleResetDemo} isOnline={isOnline} />
-        )}
       </main>
 
-      {/* Fixed Bottom Tab Bar (mobile & tablet < lg) */}
-      <nav
-        aria-label="Bottom tabs"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#e5decb] pb-safe shadow-[0_-4px_20px_rgba(28,36,32,0.06)]"
-      >
-        <div className="grid grid-cols-5 items-center h-16 px-1">
-          {CORE_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
+      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t border-line pb-safe">
+        <div className="max-w-[560px] mx-auto grid grid-cols-5 items-end h-[68px] px-1">
+          {tabs.map((item) => {
+            const Icon = item.icon;
+            const active = tab === item.id;
             return (
               <button
-                key={tab.id}
+                key={item.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className="min-h-[48px] flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-transform"
+                onClick={() => setTab(item.id)}
+                aria-current={active ? "page" : undefined}
+                className="tap min-h-[56px] flex flex-col items-center justify-center gap-1"
               >
                 <span
-                  className={`px-3.5 py-1 rounded-full transition-colors ${
-                    active ? "bg-[#1f6f5c] text-white" : "text-[#5a655f]"
+                  className={`flex items-center justify-center w-11 h-7 rounded-full transition-colors ${
+                    active ? "bg-berry-soft text-berry" : "text-ink-2"
                   }`}
                 >
-                  <Icon className="w-5 h-5" />
+                  <Icon className="w-[19px] h-[19px]" />
                 </span>
                 <span
-                  className={`text-[11px] font-semibold leading-none ${
-                    active ? "text-[#1f6f5c]" : "text-[#5a655f]"
+                  className={`text-[10.5px] font-semibold leading-none ${
+                    active ? "text-berry" : "text-ink-2"
                   }`}
                 >
-                  {tab.label}
+                  {item.label}
                 </span>
               </button>
             );
