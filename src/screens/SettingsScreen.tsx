@@ -87,13 +87,15 @@ export function SettingsScreen({ t, lang, onChangeLang, onClearAll, onToast }: S
         </button>
       </Card>
 
-      <div className="flex items-center gap-3 px-2 py-2">
-        <ShopLogo size={40} />
-        <div>
-          <p className="text-[14px] font-semibold text-ink">{t("appName")}</p>
-          <p className="text-[12px] text-ink-2">{t("aboutLine")}</p>
+      <Card className="px-5 py-6 text-center anim-rise">
+        <div className="flex justify-center">
+          <ShopLogo size={64} />
         </div>
-      </div>
+        <p className="mt-4 text-[20px] leading-tight font-extrabold name-shimmer">{t("builtBy")}</p>
+        <div className="mx-auto mt-3 h-px w-16 gold-line" />
+        <p className="mt-3 text-[13px] font-semibold text-ink-2">{t("appName")}</p>
+        <p className="mt-0.5 text-[11.5px] text-ink-2">{t("aboutShort")}</p>
+      </Card>
 
       <Sheet open={confirmOpen} onClose={() => setConfirmOpen(false)} title={t("clearTitle")}>
         <div className="space-y-4">
